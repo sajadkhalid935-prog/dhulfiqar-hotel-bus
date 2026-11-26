@@ -910,6 +910,9 @@
       font-weight: 700;
       font-size: 13px;
       color: var(--text-white);
+      white-space: nowrap;
+      direction: ltr;
+      display: inline-block;
     }
     .today-tag {
       display: inline-block;
@@ -949,6 +952,7 @@
       position: relative;
       height: 100%;
       cursor: pointer;
+      min-width: 0;
     }
 
     /* State A: Available (متاح) */
@@ -1076,6 +1080,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 4px;
       font-size: 10px;
       color: var(--text-gold);
     }
@@ -1172,7 +1178,7 @@
       font-size: 11px;
       font-weight: 700;
       color: var(--text-gold);
-      max-width: 220px;
+      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1489,6 +1495,31 @@
       border-radius: var(--radius-md);
       background: rgba(12, 12, 15, 0.72);
       border: 1px solid rgba(212, 175, 55, 0.28);
+    }
+    .report-company-select-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .report-company-select-row .form-select {
+      flex: 1;
+      min-width: 0;
+    }
+    .report-company-delete-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .report-company-delete-btn.is-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .report-company-delete-btn.is-disabled:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: #F87171;
     }
     .report-mode-tabs {
       display: flex;
@@ -2362,33 +2393,33 @@
         background: #FFFFFF !important;
       }
       .col-sticky-1 {
-        width: 78px !important;
-        min-width: 78px !important;
-        max-width: 78px !important;
+        width: 88px !important;
+        min-width: 88px !important;
+        max-width: 88px !important;
         right: 0 !important;
         box-shadow: -4px 0 10px rgba(7, 33, 64, 0.08);
       }
       .col-sticky-2 {
-        width: 94px !important;
-        min-width: 94px !important;
-        max-width: 94px !important;
-        right: 78px !important;
+        width: 92px !important;
+        min-width: 92px !important;
+        max-width: 92px !important;
+        right: 88px !important;
       }
       .col-sticky-3 {
         width: 58px !important;
         min-width: 58px !important;
         max-width: 58px !important;
-        right: 172px !important;
+        right: 180px !important;
       }
       .col-sticky-4 {
         width: 46px !important;
         min-width: 46px !important;
         max-width: 46px !important;
-        right: 230px !important;
+        right: 238px !important;
         border-left: 2px solid #D99F38 !important;
       }
       .bus-header {
-        min-width: 170px;
+        min-width: 162px;
       }
       .meta-date-gregorian { font-size: 12px; color: #053A44; }
       .meta-date-persian { font-size: 11.5px; color: #0B7D90; }
@@ -2520,6 +2551,11 @@
       .report-mode-tab { background: #086778; border-color: rgba(244, 206, 106, 0.50); color: #FFFFFF; }
       .report-mode-tab.active { background: var(--gold-gradient); color: #053A44; border-color: #FFE494; }
       .report-date-panel { border-top-color: rgba(244, 206, 106, 0.30); }
+      .report-company-delete-btn.is-disabled:hover {
+        background: rgba(153, 27, 27, 0.55);
+        color: #FEE2E2;
+        border-color: rgba(252, 165, 165, 0.65);
+      }
       .card-pending-chip { background: #FEF3C7; border-color: #D97706; color: #92400E; }
       .admin-pending-review-box { background: rgba(244, 206, 106, 0.16); border-color: #F4CE6A; }
       .admin-pending-title { color: #FFF3CC; }
@@ -2619,21 +2655,23 @@
         display: flex;
         align-items: stretch;
         justify-content: center;
-        gap: 16px;
+        gap: 14px;
       }
       .table-container {
-        flex: 0 1 972px;
-        width: 972px;
-        max-width: calc(100% - 248px);
+        flex: 0 1 1080px;
+        width: 1080px;
+        max-width: 100%;
         min-width: 0;
       }
       table.schedule-table {
-        min-width: 956px;
+        width: 100%;
+        min-width: 932px;
+        table-layout: fixed;
       }
       .schedule-side-ornament {
         display: flex;
-        flex: 1 1 96px;
-        min-width: 92px;
+        flex: 1 1 56px;
+        min-width: 44px;
         align-self: stretch;
         background: linear-gradient(155deg, #086778 0%, #054552 100%);
         border: 2px solid #F4CE6A;
@@ -2641,6 +2679,22 @@
         padding: 8px;
         overflow: hidden;
         box-shadow: 0 12px 34px rgba(4, 48, 58, 0.36), 0 0 22px rgba(244, 206, 106, 0.16);
+      }
+      .schedule-section.has-many-buses .schedule-side-ornament {
+        display: none;
+      }
+      @media screen and (max-width: 1200px) {
+        .schedule-section {
+          padding: 0 12px;
+        }
+        .schedule-side-ornament {
+          display: none !important;
+        }
+        .table-container {
+          flex: 1 1 100% !important;
+          width: 100% !important;
+          max-width: 100% !important;
+        }
       }
       .schedule-ornament-canvas {
         width: 100%;
@@ -3299,7 +3353,13 @@
         <div class="report-toolbar">
           <div style="flex: 1; min-width: 220px;">
             <label class="form-label" for="report-iraqi-company-select" data-i18n="report_select_iraqi_company">الشركة العراقية أو الشركة الإيرانية</label>
-            <select id="report-iraqi-company-select" class="form-select" onchange="renderAdminReportTable()"></select>
+            <div class="report-company-select-row">
+              <select id="report-iraqi-company-select" class="form-select" onchange="renderAdminReportTable()"></select>
+              <button type="button" id="btn-delete-report-company" class="btn-danger report-company-delete-btn is-disabled" aria-disabled="true" onclick="deleteSelectedReportCompany()" data-i18n-title="report_delete_company_title" title="حذف جميع حجوزات الشركة المختارة نهائياً من الجدول">
+                <i class="fa-solid fa-trash-can"></i>
+                <span data-i18n="report_delete_company_btn">حذف الشركة</span>
+              </button>
+            </div>
           </div>
           <div class="report-mode-tabs">
             <button type="button" id="report-tab-housing" class="report-mode-tab active" onclick="switchAdminReportMode('housing')">
@@ -3587,6 +3647,11 @@
         report_grand_total: 'جمع کل',
         report_empty_housing: 'هیچ رزروی برای شرکت انتخاب‌شده یافت نشد.',
         report_empty_meals: 'هیچ رزروی با اطلاعات وعده غذایی برای شرکت انتخاب‌شده یافت نشد.',
+        report_delete_company_btn: 'حذف شرکت',
+        report_delete_company_title: 'حذف کامل تمام رزروهای شرکت انتخاب‌شده از جدول',
+        report_select_company_to_delete: 'لطفاً ابتدا نام یک شرکت عراقی یا ایرانی را از لیست انتخاب کنید.',
+        confirm_delete_report_company: function(typeLabel, name, count) { return 'آیا از حذف کامل تمام رزروهای ' + typeLabel + ' «' + name + '» (' + count + ' رزرو) از جدول مطمئن هستید؟\nاین عملیات تمام رزروهای این شرکت را حذف می‌کند.'; },
+        toast_report_company_deleted: function(name, count) { return 'شرکت «' + name + '» و تمام رزروهای آن (' + count + ' رزرو) از جدول حذف شد.'; },
         admin_settings_btn: 'تنظیمات جدول و اتوبوس‌ها',
         admin_export_btn: 'دریافت نسخه پشتیبان',
         admin_import_btn: 'وارد کردن اطلاعات',
@@ -3873,6 +3938,11 @@
         report_grand_total: 'الإجمالي العام',
         report_empty_housing: 'لا توجد حجوزات مطابقة للشركة المختارة.',
         report_empty_meals: 'لا توجد حجوزات بوجبات طعام للشركة المختارة.',
+        report_delete_company_btn: 'حذف الشركة',
+        report_delete_company_title: 'حذف جميع حجوزات الشركة المختارة نهائياً من الجدول',
+        report_select_company_to_delete: 'يرجى اختيار اسم شركة عراقية أو إيرانية من القائمة أولاً.',
+        confirm_delete_report_company: function(typeLabel, name, count) { return 'هل أنت متأكد من حذف جميع حجوزات ' + typeLabel + ' «' + name + '» (' + count + ' حجز) نهائياً من الجدول؟\nسيتم حذف كل حجوزات هذه الشركة.'; },
+        toast_report_company_deleted: function(name, count) { return 'تم حذف الشركة «' + name + '» وجميع حجوزاتها (' + count + ' حجز) نهائياً من الجدول.'; },
         admin_settings_btn: 'إعدادات الجدول والباصات',
         admin_export_btn: 'تصدير نسخة احتياطية',
         admin_import_btn: 'استيراد بيانات',
@@ -5637,7 +5707,32 @@
       }
     }
 
+    function applyTableResponsiveWidth() {
+      var busCount = Math.max(1, parseInt(AppState.busCount, 10) || 4);
+      var stickyWidth = 284;
+      var minBusWidth = 162;
+      var idealBusWidth = (busCount <= 3) ? 210 : (busCount === 4 ? 198 : 185);
+      var minTableWidth = stickyWidth + (busCount * minBusWidth);
+      var idealContainerWidth = stickyWidth + (busCount * idealBusWidth) + 4;
+
+      var tableEl = document.getElementById('schedule-table');
+      var containerEl = document.querySelector('.table-container');
+      var sectionEl = document.querySelector('.schedule-section');
+
+      if (tableEl) {
+        tableEl.style.minWidth = minTableWidth + 'px';
+      }
+      if (containerEl) {
+        containerEl.style.flexBasis = idealContainerWidth + 'px';
+        containerEl.style.width = idealContainerWidth + 'px';
+      }
+      if (sectionEl) {
+        sectionEl.classList.toggle('has-many-buses', busCount > 4);
+      }
+    }
+
     function renderTable() {
+      applyTableResponsiveWidth();
       var thead = document.getElementById('schedule-thead');
       var tbody = document.getElementById('schedule-tbody');
       
@@ -6840,6 +6935,88 @@
       }
 
       select.value = validValues[prev] ? prev : '__ALL__';
+      updateDeleteReportCompanyButtonState();
+    }
+
+    function getSelectedReportCompanyTarget() {
+      var select = document.getElementById('report-iraqi-company-select');
+      var val = select ? String(select.value || '') : '';
+      if (val.indexOf('irq:') === 0) {
+        return { kind: 'iraqi', name: val.slice(4), typeLabel: t('report_group_iraqi_companies') };
+      }
+      if (val.indexOf('irn:') === 0) {
+        return { kind: 'iranian', name: val.slice(4), typeLabel: t('report_group_iranian_companies') };
+      }
+      return null;
+    }
+
+    function updateDeleteReportCompanyButtonState() {
+      var btn = document.getElementById('btn-delete-report-company');
+      if (!btn) return;
+      var hasTarget = Boolean(getSelectedReportCompanyTarget());
+      btn.classList.toggle('is-disabled', !hasTarget);
+      btn.setAttribute('aria-disabled', hasTarget ? 'false' : 'true');
+    }
+
+    function deleteSelectedReportCompany() {
+      if (!AppState.isAdmin) {
+        showToast(t('err_delete_admin_only'), 'error');
+        return;
+      }
+      var target = getSelectedReportCompanyTarget();
+      if (!target) {
+        showToast(t('report_select_company_to_delete'), 'info');
+        return;
+      }
+
+      var matched = AppState.bookings.filter(function(b) {
+        if (b.pendingCreate) return false;
+        var fieldVal = String((target.kind === 'iraqi' ? b.iraqiCompany : b.company) || '').trim();
+        return fieldVal === target.name;
+      });
+      if (matched.length === 0) {
+        populateReportCompanyOptions();
+        renderAdminReportTable();
+        return;
+      }
+
+      var confirmMsg = t('confirm_delete_report_company')(target.typeLabel, target.name, formatBookingNumber(matched.length));
+      if (!confirm(confirmMsg)) return;
+
+      AppState.syncVersion = (AppState.syncVersion || 2) + 1;
+      var delRev = AppState.syncVersion;
+      var delTs = Date.now();
+      var matchedIds = Object.create(null);
+
+      matched.forEach(function(b) {
+        matchedIds[b.id] = true;
+        AppState.deletedBookings = AppState.deletedBookings.filter(function(d) {
+          var dId = (typeof d === 'string') ? d : (d && d.id ? d.id : '');
+          return dId !== b.id;
+        });
+        AppState.deletedBookings.push(Object.assign({}, b, {
+          id: b.id,
+          rev: delRev,
+          deletedAt: delTs
+        }));
+      });
+
+      AppState.bookings = AppState.bookings.filter(function(b) {
+        return !matchedIds[b.id];
+      });
+      if (AppState.currentViewingBooking && matchedIds[AppState.currentViewingBooking.id]) {
+        AppState.currentViewingBooking = null;
+      }
+
+      saveDeletedBookingsToStorage();
+      saveBookingsToStorage();
+
+      var select = document.getElementById('report-iraqi-company-select');
+      if (select) select.value = '__ALL__';
+      populateReportCompanyOptions();
+      renderAdminReportTable();
+      renderTable();
+      showToast(t('toast_report_company_deleted')(target.name, formatBookingNumber(matched.length)), 'info');
     }
 
     function getEffectiveMealVisitors(booking) {
@@ -7018,6 +7195,7 @@
       document.getElementById('report-tab-housing').classList.toggle('active', !isMeals);
       document.getElementById('report-tab-meals').classList.toggle('active', isMeals);
       updateAdminReportDateButtonState();
+      updateDeleteReportCompanyButtonState();
       var bannerText = ctx.companyFieldLabel + ': ' + ctx.companyLabel;
       if (ctx.dateRangeText) bannerText += ' | ' + t('report_date_range_btn') + ': ' + ctx.dateRangeText;
       document.getElementById('admin-report-company-banner').textContent = bannerText;
