@@ -22,7 +22,7 @@ function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'getBusData';
 
-    if (action === 'getBusData' || action === 'getSettings') {
+    if (action === 'getBusData' || action === 'getSettings' || action === 'getBusSync') {
       return handleGetBusData(action);
     }
 
@@ -43,8 +43,12 @@ function doPost(e) {
     if (action === 'saveBusData') {
       return handleSaveBusData(requestData.data);
     }
+    if (action === 'saveBusSync') {
+      var syncPayload = (typeof requestData.payload === 'string') ? JSON.parse(requestData.payload) : (requestData.payload || requestData.data);
+      return handleSaveBusData(syncPayload);
+    }
     if (action === 'saveImages' && requestData.images) {
-      var payload = requestData.images[DATA_KEY] || requestData.images;
+      var payload = requestData.images[DATA_KEY] || requestData.images.bus_sync_v1 || requestData.images;
       return handleSaveBusData(payload);
     }
 
@@ -69,16 +73,28 @@ function handleGetBusData(action) {
     ]);
   }
 
+  if (action === 'getBusSync') {
+    if (!payload) {
+      return createResponse('success', { format: 'empty', payload: null });
+    }
+    return createResponse('success', { format: 'chunked', payload: JSON.stringify(payload) });
+  }
+
   return createResponse('success', payload);
 }
 
 function handleSaveBusData(dataObj) {
+  if (typeof dataObj === 'string') {
+    try {
+      dataObj = JSON.parse(dataObj);
+    } catch (_) {}
+  }
   if (!dataObj || typeof dataObj !== 'object') {
     return createResponse('error', 'Bus sync data is missing.');
   }
 
-  writeChunkedJson(DATA_KEY, dataObj);
-  return createResponse('success', 'تم حفظ بيانات فندق ذو الفقار سحابياً بنجاح.');
+  var info = writeChunkedJson(DATA_KEY, dataObj);
+  return createResponse('success', 'تم حفظ بيانات فندق ذو الفقار سحابياً بنجاح (' + info.chunks + ' جزء / ' + info.length + ' حرف).');
 }
 
 function getOrCreateSyncSheet() {
@@ -119,7 +135,7 @@ function readChunkedJson(key) {
 
 function writeChunkedJson(key, obj) {
   var sheet = getOrCreateSyncSheet();
-  var jsonStr = JSON.stringify(obj);
+  var jsonStr = (typeof obj === 'string') ? obj : JSON.stringify(obj);
   var nowIso = new Date().toISOString();
 
   var parts = [];
@@ -128,18 +144,29 @@ function writeChunkedJson(key, obj) {
   }
   if (parts.length === 0) parts.push('{}');
 
-  // حذف الصفوف القديمة الخاصة بنفس المفتاح وإعادة كتابة الأجزاء بشكل آمن
-  var values = sheet.getDataRange().getValues();
-  for (var r = values.length - 1; r >= 1; r--) {
-    if (values[r][0] === key) {
-      sheet.deleteRow(r + 1);
-    }
-  }
-
   var rows = parts.map(function(part, idx) {
     return [key, idx, part, nowIso];
   });
-  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+
+  // جمع الصفوف الأخرى (إن وجدت) ثم كتابة جميع الأجزاء دفعة واحدة بدون حذف بطيء متكرر
+  var values = sheet.getDataRange().getValues();
+  var otherRows = [];
+  for (var r = 1; r < values.length; r++) {
+    if (values[r][0] && values[r][0] !== key) {
+      otherRows.push(values[r]);
+    }
+  }
+
+  var allRows = otherRows.concat(rows);
+  var existingLastRow = sheet.getLastRow();
+  if (allRows.length > 0) {
+    sheet.getRange(2, 1, allRows.length, 4).setValues(allRows);
+  }
+  if (existingLastRow > allRows.length + 1) {
+    sheet.getRange(allRows.length + 2, 1, existingLastRow - (allRows.length + 1), 4).clearContent();
+  }
+
+  return { chunks: parts.length, length: jsonStr.length };
 }
 
 function createResponse(status, payload) {

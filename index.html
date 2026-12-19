@@ -1661,6 +1661,26 @@
     .report-table tbody tr:hover {
       background: rgba(212, 175, 55, 0.08);
     }
+    .report-table tbody tr.report-clickable-row {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .report-table tbody tr.report-clickable-row:hover {
+      background: rgba(212, 175, 55, 0.18);
+    }
+    .report-row-edit-icon {
+      margin-inline-start: 6px;
+      font-size: 11px;
+      color: var(--gold-bright);
+      opacity: 0.55;
+      transition: opacity 0.15s ease;
+    }
+    .report-table tbody tr.report-clickable-row:hover .report-row-edit-icon {
+      opacity: 1;
+    }
+    #booking-modal {
+      z-index: 5100;
+    }
     .report-table tfoot td {
       background: rgba(212, 175, 55, 0.2);
       color: var(--gold-bright);
@@ -1826,7 +1846,8 @@
       }
       body.printing-admin-report #admin-report-modal .modal-close-btn,
       body.printing-admin-report #admin-report-modal .report-toolbar,
-      body.printing-admin-report #admin-report-modal .modal-footer {
+      body.printing-admin-report #admin-report-modal .modal-footer,
+      body.printing-admin-report .report-row-edit-icon {
         display: none !important;
       }
       body.printing-admin-report .report-summary-card {
@@ -2564,6 +2585,8 @@
       .report-table thead th { background: #054552; color: #FFF3CC; border-bottom-color: #F4CE6A; }
       .report-table tbody td { background: #FFFFFF; color: #053A44; border-bottom-color: rgba(15, 150, 170, 0.16); }
       .report-table tbody tr:hover td { background: #EDF9FB; }
+      .report-table tbody tr.report-clickable-row:hover td { background: #D9F2F6; }
+      .report-row-edit-icon { color: #0B7D90; }
       .report-table tfoot td { background: #054552; color: #F4CE6A; border-top-color: #F4CE6A; }
 
       /* Toasts */
@@ -2998,7 +3021,7 @@
         <div class="filter-search-group">
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="search-input" data-i18n-placeholder="search_ph" placeholder="جستجو با نام شرکت / کاروان..." oninput="handleSearchChange(event)">
+            <input type="text" id="search-input" data-i18n-placeholder="search_ph" placeholder="جستجو با نام شرکت / کاروان / شماره باج..." oninput="handleSearchChange(event)">
           </div>
 
           <select id="status-filter" class="filter-select" onchange="handleFilterChange()" style="display: none;">
@@ -3169,7 +3192,7 @@
               <i class="fa-solid fa-building" style="color: var(--gold-primary);"></i>
               <span data-i18n="form_iraqi_company_label">شرکت عراقی معتبر</span> <span style="color:#F87171;">*</span>
             </label>
-            <input type="text" id="form-iraqi-company" class="form-input" data-i18n-placeholder="form_iraqi_company_ph" placeholder="نام شرکت عراقی واسط و معتبر...">
+            <input type="text" id="form-iraqi-company" class="form-input" data-i18n-placeholder="form_iraqi_company_ph" placeholder="نام شرکت عراقی واسط و معتبر..." onchange="handleCompanyInputNormalization(this)" onblur="handleCompanyInputNormalization(this)">
           </div>
 
           <div class="form-row">
@@ -3196,6 +3219,29 @@
           </div>
 
           <div id="admin-only-booking-fields" style="display: none;">
+            <div class="form-group-full" id="form-booked-by-pass-wrap" style="display: none; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label class="form-label" for="form-booked-by-pass" style="margin-bottom: 0;">
+                  <i class="fa-solid fa-key" style="color: var(--gold-primary);"></i>
+                  <span data-i18n="view_booked_by_pass">كلمة مرور الحجز:</span>
+                </label>
+                <input type="text" id="form-booked-by-pass" list="user-passwords-datalist" class="form-input" placeholder="----" style="width: 145px; min-width: 130px; max-width: 165px; padding: 6px 12px; background: #FFFFFF; color: #072140; font-family: monospace; font-size: 20px; font-weight: 900; letter-spacing: 2px; text-align: center; direction: ltr; text-transform: uppercase;">
+                <button type="button" class="btn-gold" style="padding: 6px 10px; font-size: 12px;" onclick="addPasswordFromBookingField()" data-i18n-title="pass_add_btn_title" title="إضافة كلمة المرور لقائمة الدخول">
+                  <i class="fa-solid fa-plus"></i> <span data-i18n="pass_add_btn">إضافة</span>
+                </button>
+                <button type="button" class="btn-navy" style="padding: 6px 10px; font-size: 12px;" onclick="toggleBookingPasswordsListPanel()" data-i18n-title="pass_manage_btn_title" title="عرض وحذف كلمات المرور">
+                  <i class="fa-solid fa-list-ul"></i> <span data-i18n="pass_manage_btn">الكلمات</span>
+                </button>
+              </div>
+              <datalist id="user-passwords-datalist"></datalist>
+              <div id="booking-passwords-manager" style="display: none; margin-top: 8px; padding: 10px; background: #F8FAFC; border: 1px solid rgba(7, 33, 64, 0.2); border-radius: 10px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #072140;">
+                  <span data-i18n="pass_list_header">كلمات المرور الفعالة (انقر للاختيار أو × للحذف):</span>
+                  <span id="booking-pass-count-badge" style="background: #072140; color: #fff; padding: 1px 8px; border-radius: 999px; font-size: 11px;">0</span>
+                </div>
+                <div id="booking-passwords-chips" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+              </div>
+            </div>
             <div class="form-row">
               <div>
                 <label class="form-label" for="form-badge-number">
@@ -3504,8 +3550,21 @@
             </div>
             <div>
               <label class="form-label" for="settings-login-password" data-i18n="login_pass_label">رمز عبور</label>
-              <input type="text" id="settings-login-password" class="form-input" required>
+              <input type="text" id="settings-login-password" class="form-input">
             </div>
+          </div>
+          <div style="margin-top: 12px; padding: 10px; background: rgba(7, 33, 64, 0.45); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 800; color: var(--text-gold);">
+              <span data-i18n="pass_list_header">كلمات المرور الفعالة (انقر للاختيار أو × للحذف):</span>
+              <span id="settings-pass-count-badge" style="background: var(--gold-primary); color: #072140; padding: 1px 8px; border-radius: 999px; font-size: 11px;">0</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+              <input type="text" id="settings-new-user-password" class="form-input" data-i18n-placeholder="pass_new_ph" placeholder="أدخل كلمة مرور جديدة..." style="max-width: 190px; font-family: monospace; font-weight: 800; direction: ltr; text-transform: uppercase;">
+              <button type="button" class="btn-gold" style="padding: 7px 12px; font-size: 12px;" onclick="addUserPasswordFromSettings()">
+                <i class="fa-solid fa-plus"></i> <span data-i18n="pass_add_btn">إضافة</span>
+              </button>
+            </div>
+            <div id="settings-passwords-chips" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow-y: auto;"></div>
           </div>
         </div>
 
@@ -3669,7 +3728,7 @@
         start_display_label: 'شروع نمایش:',
         nav_next_day: 'روز بعد',
         nav_next_week: 'هفته بعد',
-        search_ph: 'جستجو با نام شرکت / کاروان...',
+        search_ph: 'جستجو با نام شرکت / کاروان / شماره باج...',
         filter_all: 'همه وضعیت‌ها',
         status_confirmed: 'تأیید شده',
         status_unconfirmed: 'تأیید نشده',
@@ -3796,6 +3855,21 @@
         view_checkout: 'تاریخ خروج احتمالی:',
         view_iraqi_company: 'شرکت عراقی معتبر:',
         view_badge_number: 'شماره باج:',
+        view_booked_by_pass: 'رمز ورود ثبت‌کننده:',
+        pass_add_btn: 'افزودن',
+        pass_add_btn_title: 'افزودن رمز عبور جدید به لیست ورود',
+        pass_manage_btn: 'رمزها',
+        pass_manage_btn_title: 'نمایش و حذف رمزهای ورود',
+        pass_list_header: 'رمزهای عبور فعال (برای انتخاب کلیک کنید یا × برای حذف):',
+        pass_list_empty: 'هیچ رمز عبوری ثبت نشده است',
+        pass_new_ph: 'رمز جدید را وارد کنید...',
+        pass_delete_title: 'حذف این رمز عبور',
+        pass_err_empty: '⚠️ لطفاً ابتدا رمز عبور را وارد کنید',
+        pass_err_313: '⚠️ رمز 313 غیرفعال است و نمی‌تواند اضافه شود',
+        pass_err_exists: function(code) { return 'ℹ️ رمز ' + code + ' از قبل در لیست وجود دارد'; },
+        pass_added_toast: function(code) { return '✅ رمز ' + code + ' با موفقیت به لیست ورود اضافه شد'; },
+        pass_confirm_delete: function(code) { return 'آیا از حذف رمز «' + code + '» از لیست ورود مطمئن هستید؟'; },
+        pass_deleted_toast: function(code) { return '🗑️ رمز ' + code + ' از لیست ورود حذف شد'; },
         view_person_price: 'قیمت هر نفر:',
         view_visitors_count: 'تعداد زائرین:',
         view_total_amount: 'مبلغ کل:',
@@ -3805,6 +3879,7 @@
         view_meal_price: 'قیمت ۳ وعده روزانه ($):',
         view_meal_total: 'مبلغ کل وعده‌ها ($):',
         card_badge_prefix: 'باج: ',
+        card_password_prefix: 'رمز: ',
         card_visitors_prefix: 'زائر: ',
         card_person_price_prefix: 'نفر: ',
         card_total_prefix: 'جمع: ',
@@ -3958,7 +4033,7 @@
         start_display_label: 'بداية العرض:',
         nav_next_day: 'اليوم التالي',
         nav_next_week: 'الأسبوع التالي',
-        search_ph: 'بحث باسم الشركة / الوفد...',
+        search_ph: 'بحث باسم الشركة / الوفد / رقم الباج...',
         filter_all: 'جميع الحالات',
         status_confirmed: 'مؤكد',
         status_unconfirmed: 'غير مؤكد',
@@ -4006,7 +4081,7 @@
         form_total_auto_hint: 'يُحتسب تلقائياً: سعر النفر ($) × عدد الزوار × عدد الليالي (قابل للتعديل)',
         form_meals_section_title: 'وجبات الطعام',
         form_meal_type_label: 'غداء أو عشاء',
-        meal_none: '-- اختر الوجبة --',
+        meal_none: '-- اختر (غداء / عشاء) --',
         meal_lunch: 'غداء',
         meal_dinner: 'عشاء',
         form_meal_count_label: 'عدد الوجبات',
@@ -4085,6 +4160,21 @@
         view_checkout: 'تاريخ المغادرة المتوقع:',
         view_iraqi_company: 'الشركة العراقية المعتمدة:',
         view_badge_number: 'رقم الباج:',
+        view_booked_by_pass: 'كلمة مرور الحجز:',
+        pass_add_btn: 'إضافة',
+        pass_add_btn_title: 'إضافة كلمة مرور جديدة لقائمة الدخول',
+        pass_manage_btn: 'الكلمات',
+        pass_manage_btn_title: 'عرض وحذف كلمات المرور',
+        pass_list_header: 'كلمات المرور الفعالة (انقر للاختيار أو × للحذف):',
+        pass_list_empty: 'لا توجد كلمات مرور مضافة حالياً',
+        pass_new_ph: 'أدخل كلمة مرور جديدة...',
+        pass_delete_title: 'حذف كلمة المرور هذه',
+        pass_err_empty: '⚠️ يرجى إدخال كلمة المرور أولاً',
+        pass_err_313: '⚠️ الرمز 313 محذوف ولا يمكن إضافته',
+        pass_err_exists: function(code) { return 'ℹ️ كلمة المرور ' + code + ' موجودة بالفعل في القائمة'; },
+        pass_added_toast: function(code) { return '✅ تمت إضافة كلمة المرور ' + code + ' لقائمة الدخول'; },
+        pass_confirm_delete: function(code) { return 'هل أنت متأكد من حذف كلمة المرور «' + code + '» من قائمة الدخول؟'; },
+        pass_deleted_toast: function(code) { return '🗑️ تم حذف كلمة المرور ' + code + ' من قائمة الدخول'; },
         view_person_price: 'سعر النفر:',
         view_visitors_count: 'عدد الزوار:',
         view_total_amount: 'المبلغ الإجمالي:',
@@ -4094,6 +4184,7 @@
         view_meal_price: 'سعر 3 وجبات/يوم ($):',
         view_meal_total: 'المبلغ الإجمالي للوجبات ($):',
         card_badge_prefix: 'باج: ',
+        card_password_prefix: 'الرمز: ',
         card_visitors_prefix: 'زوار: ',
         card_person_price_prefix: 'نفر: ',
         card_total_prefix: 'الإجمالي: ',
@@ -4282,12 +4373,51 @@
       DEVICE_ID: 'dev_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now()
     };
 
+    const DEFAULT_USER_PASSWORDS = [
+      '198A44', '543Z23', '300W99', '250K88', '684F33', '790W83', '705M86',
+      '106S41', '519A05', '195X06', '901B98', '408D80', '666X53', '555W39',
+      '215R33', '948B39', '950K54', '511F08', '581X14', '914M02', '395F20'
+    ];
+
+    function normalizePasswordCode(rawPass) {
+      return String(rawPass || '')
+        .replace(/[٠-٩]/g, function(d) { return String(d.charCodeAt(0) - 1632); })
+        .replace(/[۰-۹]/g, function(d) { return String(d.charCodeAt(0) - 1776); })
+        .trim()
+        .toUpperCase();
+    }
+
+    function normalizeUserPasswordsList(rawList) {
+      var list = Array.isArray(rawList) ? rawList : DEFAULT_USER_PASSWORDS;
+      var seen = Object.create(null);
+      var out = [];
+      list.forEach(function(item) {
+        var code = normalizePasswordCode(item);
+        if (!code || code === '313' || seen[code]) return;
+        seen[code] = true;
+        out.push(code);
+      });
+      return out;
+    }
+
+    function findMatchingExtraUserPassword(rawPass) {
+      var normalized = normalizePasswordCode(rawPass);
+      if (!normalized || normalized === '313') return null;
+      var list = normalizeUserPasswordsList(AppState.userPasswords);
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] === normalized) return list[i];
+      }
+      return null;
+    }
+
     var AppState = window.AppState = {
       lang: 'fa',
       isLoggedIn: false,
       isAdmin: false,
+      currentLoginPassword: '',
       loginUsername: 'iraq',
-      loginPassword: '313',
+      loginPassword: '',
+      userPasswords: DEFAULT_USER_PASSWORDS.slice(),
       adminUsername: 'kr',
       adminDirectPassword: '313',
       adminPanelPassword: 'khalid12',
@@ -4371,6 +4501,7 @@
       updateSyncBadge(getActiveCloudUrl() ? (_currentSyncBadgeState || 'connected') : 'local');
       applyAdminBarState();
       syncControlsInputs();
+      renderUserPasswordsManagerUI();
       if (AppState.isLoggedIn) {
         renderTable();
         var reportModal = document.getElementById('admin-report-modal');
@@ -4531,6 +4662,7 @@
       var mp = normalizeOptionalNumber(b.mealPrice !== undefined ? b.mealPrice : b.mp);
       var mta = normalizeOptionalNumber(b.mealTotal !== undefined ? b.mealTotal : b.mta);
       if (bn || pp !== '' || vc !== '' || ta !== '' || mt || mc !== '' || mv !== '' || mp !== '' || mta !== '') return false;
+      if (b.bookedByPass || b.bp) return false;
       if (b.pendingCreate || b.pc || b.pendingEdit || b.pe) return false;
       return (st === def.status && comp === def.company && n === def.nights);
     }
@@ -4551,6 +4683,7 @@
         nights: parseInt(raw.nights !== undefined ? raw.nights : raw.n, 10) || 1,
         iraqiCompany: raw.iraqiCompany !== undefined ? String(raw.iraqiCompany).trim() : String(raw.q || '').trim(),
         notes: raw.notes !== undefined ? raw.notes : (raw.m || ''),
+        bookedByPass: String(raw.bookedByPass !== undefined ? raw.bookedByPass : (raw.bp || '')).trim(),
         submittedAt: parseInt(raw.submittedAt !== undefined ? raw.submittedAt : raw.t, 10) || 0
       };
     }
@@ -4596,6 +4729,7 @@
       if (subStatus === 'دخول جديد' || subStatus === 'ورود جدید') subStatus = 'مؤكد';
       var pendingCreate = Boolean(b.pendingCreate || b.pc);
       var pendingEdit = normalizePendingEdit(b.pendingEdit || b.pe);
+      var bookedByPass = String(b.bookedByPass !== undefined ? b.bookedByPass : (b.bp || '')).trim();
 
       var untouched = isUntouchedSampleBooking(b);
       var rev = parseInt(b.rev !== undefined ? b.rev : b.r, 10);
@@ -4638,6 +4772,7 @@
         subStatus: subStatus,
         pendingCreate: pendingCreate,
         pendingEdit: pendingEdit,
+        bookedByPass: bookedByPass,
         rev: rev,
         updatedAt: updatedAt
       };
@@ -4693,7 +4828,8 @@
           var parsedBusCount = parseInt(parsed.busCount, 10) || 4;
           AppState.busCount = parsedBusCount;
           AppState.loginUsername = parsed.loginUsername || 'iraq';
-          AppState.loginPassword = parsed.loginPassword || '313';
+          AppState.loginPassword = (parsed.loginPassword && parsed.loginPassword !== '313') ? parsed.loginPassword : '';
+          AppState.userPasswords = Array.isArray(parsed.userPasswords) ? normalizeUserPasswordsList(parsed.userPasswords) : DEFAULT_USER_PASSWORDS.slice();
           AppState.adminUsername = parsed.adminUsername || 'kr';
           AppState.adminDirectPassword = parsed.adminDirectPassword || '313';
           AppState.adminPanelPassword = parsed.adminPanelPassword || 'khalid12';
@@ -4704,7 +4840,8 @@
           AppState.daysCount = 14;
           AppState.busCount = 4;
           AppState.loginUsername = 'iraq';
-          AppState.loginPassword = '313';
+          AppState.loginPassword = '';
+          AppState.userPasswords = DEFAULT_USER_PASSWORDS.slice();
           AppState.adminUsername = 'kr';
           AppState.adminDirectPassword = '313';
           AppState.adminPanelPassword = 'khalid12';
@@ -4761,6 +4898,7 @@
           busCount: AppState.busCount,
           loginUsername: AppState.loginUsername,
           loginPassword: AppState.loginPassword,
+          userPasswords: normalizeUserPasswordsList(AppState.userPasswords),
           adminUsername: AppState.adminUsername || 'kr',
           adminDirectPassword: AppState.adminDirectPassword || '313',
           adminPanelPassword: AppState.adminPanelPassword || 'khalid12',
@@ -4778,8 +4916,12 @@
 
     var _cloudPushTimer = null;
     var _lastLocalPushTime = 0;
+    var _consecutivePushErrors = 0;
+    var _nextAutoPushRetryAt = 0;
     function scheduleCloudPush() {
       _lastLocalPushTime = Date.now();
+      _consecutivePushErrors = 0;
+      _nextAutoPushRetryAt = 0;
       broadcastLocalChange();
       if (!getActiveCloudUrl()) {
         updateSyncBadge('local');
@@ -4788,7 +4930,7 @@
       updateSyncBadge('syncing');
       if (_cloudPushTimer) clearTimeout(_cloudPushTimer);
       _cloudPushTimer = setTimeout(function() {
-        pushStateToCloud();
+        pushStateToCloud(false, false);
       }, 50);
     }
 
@@ -4812,6 +4954,7 @@
         busCount: AppState.busCount,
         loginUsername: AppState.loginUsername,
         loginPassword: AppState.loginPassword,
+        userPasswords: normalizeUserPasswordsList(AppState.userPasswords),
         adminUsername: AppState.adminUsername || 'kr',
         adminDirectPassword: AppState.adminDirectPassword || '313',
         adminPanelPassword: AppState.adminPanelPassword || 'khalid12',
@@ -4882,7 +5025,8 @@
         dc: AppState.daysCount || 14,
         bc: AppState.busCount || 4,
         u: AppState.loginUsername || 'iraq',
-        p: AppState.loginPassword || '313',
+        p: (AppState.loginPassword && AppState.loginPassword !== '313') ? AppState.loginPassword : '',
+        up: normalizeUserPasswordsList(AppState.userPasswords),
         au: AppState.adminUsername || 'kr',
         ap: AppState.adminDirectPassword || '313',
         amp: AppState.adminPanelPassword || 'khalid12',
@@ -4893,11 +5037,14 @@
 
     function normalizeCfg(cfg) {
       if (!cfg || typeof cfg !== 'object') return getLocalCfg();
+      var rawLoginPass = cfg.p !== undefined ? cfg.p : cfg.loginPassword;
+      var rawUserPasswords = Array.isArray(cfg.up) ? cfg.up : (Array.isArray(cfg.userPasswords) ? cfg.userPasswords : null);
       return {
         dc: parseInt(cfg.dc || cfg.daysCount, 10) || 14,
         bc: parseInt(cfg.bc || cfg.busCount, 10) || 4,
         u: cfg.u || cfg.loginUsername || 'iraq',
-        p: cfg.p || cfg.loginPassword || '313',
+        p: (rawLoginPass && rawLoginPass !== '313') ? rawLoginPass : '',
+        up: rawUserPasswords ? normalizeUserPasswordsList(rawUserPasswords) : DEFAULT_USER_PASSWORDS.slice(),
         au: cfg.au || cfg.adminUsername || 'kr',
         ap: cfg.ap || cfg.adminDirectPassword || '313',
         amp: cfg.amp || cfg.adminPanelPassword || 'khalid12',
@@ -4912,7 +5059,7 @@
         if (!n) return '';
         var dateTag = (n.rev === 0 && n.updatedAt === 0) ? 'SAMPLE' : n.startDate;
         var peSig = n.pendingEdit ? JSON.stringify(n.pendingEdit) : '';
-        return [n.id, n.busId, n.status, n.company, dateTag, n.nights, n.iraqiCompany, n.badgeNumber, n.personPrice, n.visitorsCount, n.totalAmount, n.mealType, n.mealCount, n.mealVisitorsCount, n.mealPrice, n.mealTotal, n.notes, n.subStatus, n.pendingCreate ? 1 : 0, peSig, n.rev, n.updatedAt].join('|');
+        return [n.id, n.busId, n.status, n.company, dateTag, n.nights, n.iraqiCompany, n.badgeNumber, n.personPrice, n.visitorsCount, n.totalAmount, n.mealType, n.mealCount, n.mealVisitorsCount, n.mealPrice, n.mealTotal, n.notes, n.subStatus, n.bookedByPass, n.pendingCreate ? 1 : 0, peSig, n.rev, n.updatedAt].join('|');
       }).filter(Boolean).sort().join(';;');
 
       var dPart = (deleted || []).map(function(d) {
@@ -4922,12 +5069,286 @@
       }).filter(Boolean).sort().join(';;');
 
       var nc = normalizeCfg(cfg);
-      var cPart = [nc.bc, nc.dc, nc.u, nc.p, nc.au, nc.ap, nc.amp, nc.r, nc.t].join('|');
+      var cPart = [nc.bc, nc.dc, nc.u, nc.p, (nc.up || []).join(','), nc.au, nc.ap, nc.amp, nc.r, nc.t].join('|');
 
       return bPart + '###' + dPart + '###' + cPart;
     }
 
-    function buildCloudPayload() {
+    function getCloudDeletedSlice(list) {
+      var normalized = (list || []).map(function(rawD) {
+        return normalizeDeletedItem(rawD);
+      }).filter(Boolean);
+      var samples = [];
+      var others = [];
+      normalized.forEach(function(d) {
+        if (d.id.indexOf('b_sample_') === 0) {
+          samples.push(d);
+        } else {
+          others.push(d);
+        }
+      });
+      others.sort(function(a, b) {
+        if (a.deletedAt !== b.deletedAt) return a.deletedAt - b.deletedAt;
+        return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+      });
+      return samples.concat(others.slice(-250));
+    }
+
+    var CloudLZ = (function() {
+      var keyStr = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+      var baseRev = {};
+      for (var k = 0; k < keyStr.length; k++) baseRev[keyStr.charAt(k)] = k;
+
+      function _compress(uncompressed, bitsPerChar, getCharFromInt) {
+        if (uncompressed == null) return '';
+        var i, value, context_dictionary = {}, context_dictionaryToCreate = {},
+          context_c = '', context_wc = '', context_w = '',
+          context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2,
+          context_data = [], context_data_val = 0, context_data_position = 0, ii;
+        for (ii = 0; ii < uncompressed.length; ii += 1) {
+          context_c = uncompressed.charAt(ii);
+          if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+            context_dictionary[context_c] = context_dictSize++;
+            context_dictionaryToCreate[context_c] = true;
+          }
+          context_wc = context_w + context_c;
+          if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+            context_w = context_wc;
+          } else {
+            if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+              if (context_w.charCodeAt(0) < 256) {
+                for (i = 0; i < context_numBits; i++) {
+                  context_data_val = (context_data_val << 1);
+                  if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                }
+                value = context_w.charCodeAt(0);
+                for (i = 0; i < 8; i++) {
+                  context_data_val = (context_data_val << 1) | (value & 1);
+                  if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                  value = value >> 1;
+                }
+              } else {
+                value = 1;
+                for (i = 0; i < context_numBits; i++) {
+                  context_data_val = (context_data_val << 1) | value;
+                  if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                  value = 0;
+                }
+                value = context_w.charCodeAt(0);
+                for (i = 0; i < 16; i++) {
+                  context_data_val = (context_data_val << 1) | (value & 1);
+                  if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                  value = value >> 1;
+                }
+              }
+              context_enlargeIn--;
+              if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+              delete context_dictionaryToCreate[context_w];
+            } else {
+              value = context_dictionary[context_w];
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = (context_data_val << 1) | (value & 1);
+                if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                value = value >> 1;
+              }
+            }
+            context_enlargeIn--;
+            if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+            context_dictionary[context_wc] = context_dictSize++;
+            context_w = String(context_c);
+          }
+        }
+        if (context_w !== '') {
+          if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+            if (context_w.charCodeAt(0) < 256) {
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = (context_data_val << 1);
+                if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 8; i++) {
+                context_data_val = (context_data_val << 1) | (value & 1);
+                if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                value = value >> 1;
+              }
+            } else {
+              value = 1;
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = (context_data_val << 1) | value;
+                if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                value = 0;
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 16; i++) {
+                context_data_val = (context_data_val << 1) | (value & 1);
+                if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+                value = value >> 1;
+              }
+            }
+            context_enlargeIn--;
+            if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+            delete context_dictionaryToCreate[context_w];
+          } else {
+            value = context_dictionary[context_w];
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = (context_data_val << 1) | (value & 1);
+              if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) { context_enlargeIn = Math.pow(2, context_numBits); context_numBits++; }
+        }
+        value = 2;
+        for (i = 0; i < context_numBits; i++) {
+          context_data_val = (context_data_val << 1) | (value & 1);
+          if (context_data_position == bitsPerChar - 1) { context_data_position = 0; context_data.push(getCharFromInt(context_data_val)); context_data_val = 0; } else { context_data_position++; }
+          value = value >> 1;
+        }
+        while (true) {
+          context_data_val = (context_data_val << 1);
+          if (context_data_position == bitsPerChar - 1) { context_data.push(getCharFromInt(context_data_val)); break; } else context_data_position++;
+        }
+        return context_data.join('');
+      }
+
+      function _decompress(length, resetValue, getNextValue) {
+        var dictionary = [], next, enlargeIn = 4, dictSize = 4, numBits = 3, entry = '', result = [], i, w, bits, resb, maxpower, power, c,
+          data = { val: getNextValue(0), position: resetValue, index: 1 };
+        for (i = 0; i < 3; i += 1) dictionary[i] = i;
+        bits = 0; maxpower = Math.pow(2, 2); power = 1;
+        while (power != maxpower) {
+          resb = data.val & data.position; data.position >>= 1;
+          if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); }
+          bits |= (resb > 0 ? 1 : 0) * power; power <<= 1;
+        }
+        switch (next = bits) {
+          case 0:
+            bits = 0; maxpower = Math.pow(2, 8); power = 1;
+            while (power != maxpower) { resb = data.val & data.position; data.position >>= 1; if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); } bits |= (resb > 0 ? 1 : 0) * power; power <<= 1; }
+            c = String.fromCharCode(bits); break;
+          case 1:
+            bits = 0; maxpower = Math.pow(2, 16); power = 1;
+            while (power != maxpower) { resb = data.val & data.position; data.position >>= 1; if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); } bits |= (resb > 0 ? 1 : 0) * power; power <<= 1; }
+            c = String.fromCharCode(bits); break;
+          case 2: return '';
+        }
+        dictionary[3] = c; w = c; result.push(c);
+        while (true) {
+          if (data.index > length) return '';
+          bits = 0; maxpower = Math.pow(2, numBits); power = 1;
+          while (power != maxpower) { resb = data.val & data.position; data.position >>= 1; if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); } bits |= (resb > 0 ? 1 : 0) * power; power <<= 1; }
+          switch (c = bits) {
+            case 0:
+              bits = 0; maxpower = Math.pow(2, 8); power = 1;
+              while (power != maxpower) { resb = data.val & data.position; data.position >>= 1; if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); } bits |= (resb > 0 ? 1 : 0) * power; power <<= 1; }
+              dictionary[dictSize++] = String.fromCharCode(bits); c = dictSize - 1; enlargeIn--; break;
+            case 1:
+              bits = 0; maxpower = Math.pow(2, 16); power = 1;
+              while (power != maxpower) { resb = data.val & data.position; data.position >>= 1; if (data.position == 0) { data.position = resetValue; data.val = getNextValue(data.index++); } bits |= (resb > 0 ? 1 : 0) * power; power <<= 1; }
+              dictionary[dictSize++] = String.fromCharCode(bits); c = dictSize - 1; enlargeIn--; break;
+            case 2: return result.join('');
+          }
+          if (enlargeIn == 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+          if (dictionary[c]) { entry = dictionary[c]; }
+          else { if (c === dictSize) { entry = w + w.charAt(0); } else { return null; } }
+          result.push(entry);
+          dictionary[dictSize++] = w + entry.charAt(0);
+          enlargeIn--;
+          w = entry;
+          if (enlargeIn == 0) { enlargeIn = Math.pow(2, numBits); numBits++; }
+        }
+      }
+
+      return {
+        compressToBase64: function(input) {
+          if (input == null) return '';
+          var res = _compress(input, 6, function(a) { return keyStr.charAt(a); });
+          switch (res.length % 4) {
+            default: case 0: return res;
+            case 1: return res + '===';
+            case 2: return res + '==';
+            case 3: return res + '=';
+          }
+        },
+        decompressFromBase64: function(input) {
+          if (input == null || input === '') return '';
+          return _decompress(input.length, 32, function(index) { return baseRev[input.charAt(index)]; });
+        }
+      };
+    })();
+
+    function encodeCloudPayloadForSheet(payload) {
+      var jsonStr = JSON.stringify(payload);
+      var lzStr = CloudLZ.compressToBase64(jsonStr);
+      if (lzStr.length <= 44000 || typeof CompressionStream !== 'function') {
+        return Promise.resolve({
+          v: payload.v,
+          dev: payload.dev,
+          ts: payload.ts,
+          lz: lzStr
+        });
+      }
+      try {
+        var stream = new Blob([jsonStr]).stream().pipeThrough(new CompressionStream('gzip'));
+        return new Response(stream).arrayBuffer().then(function(buf) {
+          var bytes = new Uint8Array(buf);
+          var bin = '';
+          for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return {
+            v: payload.v,
+            dev: payload.dev,
+            ts: payload.ts,
+            gz: btoa(bin)
+          };
+        }).catch(function() {
+          return {
+            v: payload.v,
+            dev: payload.dev,
+            ts: payload.ts,
+            lz: lzStr
+          };
+        });
+      } catch (e) {
+        return Promise.resolve({
+          v: payload.v,
+          dev: payload.dev,
+          ts: payload.ts,
+          lz: lzStr
+        });
+      }
+    }
+
+    function decodeCloudPayloadFromSheet(rawSync) {
+      if (!rawSync || typeof rawSync !== 'object') return Promise.resolve(null);
+      if (Array.isArray(rawSync.bk) || Array.isArray(rawSync.bookings)) {
+        return Promise.resolve(rawSync);
+      }
+      if (typeof rawSync.lz === 'string' && rawSync.lz) {
+        try {
+          var decoded = CloudLZ.decompressFromBase64(rawSync.lz);
+          return Promise.resolve(decoded ? JSON.parse(decoded) : null);
+        } catch (e) {
+          return Promise.resolve(null);
+        }
+      }
+      if (typeof rawSync.gz === 'string' && rawSync.gz && typeof DecompressionStream === 'function') {
+        try {
+          var bin = atob(rawSync.gz);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+          return new Response(stream).text().then(function(txt) {
+            return txt ? JSON.parse(txt) : null;
+          }).catch(function() { return null; });
+        } catch (e) {
+          return Promise.resolve(null);
+        }
+      }
+      return Promise.resolve(null);
+    }
+
+    function buildCloudPayload(overrideSyncVersion) {
       var compactBookings = (AppState.bookings || []).map(function(rawB) {
         var b = normalizeBooking(rawB);
         if (!b) return null;
@@ -4956,21 +5377,20 @@
         if (b.subStatus) item.u = b.subStatus;
         if (b.pendingCreate) item.pc = 1;
         if (b.pendingEdit) item.pe = b.pendingEdit;
+        if (b.bookedByPass) item.bp = b.bookedByPass;
         return item;
       }).filter(Boolean);
 
-      var compactDeleted = (AppState.deletedBookings || []).map(function(rawD) {
-        var d = normalizeDeletedItem(rawD);
-        if (!d) return null;
+      var compactDeleted = getCloudDeletedSlice(AppState.deletedBookings).map(function(d) {
         return {
           i: d.id,
           r: d.rev || 2,
           t: d.deletedAt || 1800000000000
         };
-      }).filter(Boolean).slice(-250);
+      });
 
       return {
-        v: AppState.syncVersion || 1,
+        v: overrideSyncVersion || AppState.syncVersion || 1,
         dev: CLOUD_SYNC_CONFIG.DEVICE_ID,
         cfg: getLocalCfg(),
         bk: compactBookings,
@@ -4979,12 +5399,33 @@
       };
     }
 
+    function fetchWithTimeout(url, options, timeoutMs) {
+      var ms = timeoutMs || 15000;
+      if (typeof AbortController === 'function') {
+        var controller = new AbortController();
+        var timer = setTimeout(function() {
+          try { controller.abort(); } catch (e) {}
+        }, ms);
+        var opts = Object.assign({}, options || {}, { signal: controller.signal });
+        return fetch(url, opts).finally(function() {
+          clearTimeout(timer);
+        });
+      }
+      return fetch(url, options);
+    }
+
     function fetchCloudPayload() {
       var baseUrl = getActiveCloudUrl();
       if (!baseUrl) return Promise.resolve(null);
       var sep = baseUrl.indexOf('?') !== -1 ? '&' : '?';
       var url = baseUrl + sep + 'action=getBusData&_=' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-      return fetch(url, { cache: 'no-store' })
+      return fetchWithTimeout(url, {
+        method: 'GET',
+        mode: 'cors',
+        redirect: 'follow',
+        credentials: 'omit',
+        cache: 'no-store'
+      }, 15000)
         .then(function(r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();
@@ -4993,13 +5434,22 @@
           if (!json || json.status !== 'success') {
             throw new Error('Invalid cloud payload');
           }
-          if (json.data && !Array.isArray(json.data) && typeof json.data === 'object') {
-            return json.data;
+          if (json.data && typeof json.data === 'object' && !Array.isArray(json.data)) {
+            if (json.data.format === 'chunked' && typeof json.data.payload === 'string') {
+              return decodeCloudPayloadFromSheet(JSON.parse(json.data.payload));
+            }
+            if (json.data.format === 'legacy' && json.data.payload && typeof json.data.payload === 'object') {
+              return decodeCloudPayloadFromSheet(json.data.payload);
+            }
+            if (json.data.format === 'empty') {
+              return null;
+            }
+            return decodeCloudPayloadFromSheet(json.data);
           }
           if (Array.isArray(json.data)) {
             var syncEntry = json.data.find(function(s) { return s && s.key === 'dhulfiqar_bus_sync'; });
             if (syncEntry && syncEntry.value && syncEntry.value.dhulfiqar_bus_sync_v1) {
-              return syncEntry.value.dhulfiqar_bus_sync_v1;
+              return decodeCloudPayloadFromSheet(syncEntry.value.dhulfiqar_bus_sync_v1);
             }
           }
           return null;
@@ -5024,8 +5474,8 @@
       var localDeleted = (AppState.deletedBookings || []).map(normalizeDeletedItem).filter(Boolean);
       var localCfg = getLocalCfg();
 
-      var prevLocalSig = computeCanonicalSignature(localBookings, localDeleted, localCfg);
-      var remoteSig = computeCanonicalSignature(remoteBookings, remoteDeleted, remoteCfg);
+      var prevLocalSig = computeCanonicalSignature(localBookings, getCloudDeletedSlice(localDeleted), localCfg);
+      var remoteSig = computeCanonicalSignature(remoteBookings, getCloudDeletedSlice(remoteDeleted), remoteCfg);
 
       var prevStatusMap = {};
       localBookings.forEach(function(b) {
@@ -5085,7 +5535,7 @@
       var localCfgWins = (localCfg.r > remoteCfg.r) || (localCfg.r === remoteCfg.r && localCfg.t > remoteCfg.t);
       var mergedCfg = localCfgWins ? localCfg : remoteCfg;
 
-      var mergedSig = computeCanonicalSignature(mergedBookings, mergedDeleted, mergedCfg);
+      var mergedSig = computeCanonicalSignature(mergedBookings, getCloudDeletedSlice(mergedDeleted), mergedCfg);
       var changedLocal = (mergedSig !== prevLocalSig);
       var needsPush = (mergedSig !== remoteSig);
 
@@ -5107,7 +5557,8 @@
       AppState.busCount = mergedCfg.bc || 4;
       AppState.daysCount = mergedCfg.dc || 14;
       AppState.loginUsername = mergedCfg.u || 'iraq';
-      AppState.loginPassword = mergedCfg.p || '313';
+      AppState.loginPassword = (mergedCfg.p && mergedCfg.p !== '313') ? mergedCfg.p : '';
+      AppState.userPasswords = normalizeUserPasswordsList(mergedCfg.up);
       AppState.adminUsername = mergedCfg.au || 'kr';
       AppState.adminDirectPassword = mergedCfg.ap || '313';
       AppState.adminPanelPassword = mergedCfg.amp || 'khalid12';
@@ -5125,6 +5576,7 @@
 
       if (changedLocal) {
         syncControlsInputs();
+        renderUserPasswordsManagerUI();
         if (AppState.isLoggedIn) {
           renderTable();
           if (isBackgroundPoll) {
@@ -5139,59 +5591,131 @@
       return { changedLocal: changedLocal, needsPush: needsPush };
     }
 
-    function pushStateToCloud() {
+    function sendCloudPostBody(baseUrl, bodyStr, nextSyncVer) {
+      return fetchWithTimeout(baseUrl, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: bodyStr
+      }, 20000)
+        .then(function(r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function(res) {
+          if (res && res.status === 'success') {
+            return true;
+          }
+          var err = new Error((res && res.message) ? res.message : 'Save failed');
+          err.isServerRejection = true;
+          throw err;
+        })
+        .catch(function(err) {
+          if (err && err.isServerRejection) {
+            throw err;
+          }
+          // Chrome can block reading the CORS response on Google Apps Script's 302 redirect
+          // to script.googleusercontent.com; fall back to no-cors and verify via GET.
+          return fetchWithTimeout(baseUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            redirect: 'follow',
+            credentials: 'omit',
+            cache: 'no-store',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: bodyStr
+          }, 20000).then(function() {
+            return new Promise(function(resolve) { setTimeout(resolve, 500); });
+          }).then(function() {
+            return fetchCloudPayload();
+          }).then(function(remote) {
+            if (!remote) return false;
+            if (remote.dev === CLOUD_SYNC_CONFIG.DEVICE_ID && (remote.v || 0) >= nextSyncVer) {
+              mergeWithCloudPayload(remote, false);
+              return true;
+            }
+            var verifyRes = mergeWithCloudPayload(remote, false);
+            return !verifyRes.needsPush;
+          });
+        });
+    }
+
+    function pushStateToCloud(skipPrefetch, isAutoRetry) {
       var baseUrl = getActiveCloudUrl();
       if (!baseUrl) {
         updateSyncBadge('local');
         broadcastLocalChange();
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       if (_isPushingToCloud) {
         _pendingPushAgain = true;
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       _isPushingToCloud = true;
       _lastLocalPushTime = Date.now();
-      AppState.syncVersion = (AppState.syncVersion || 0) + 1;
-      AppState.hasSyncedOnce = true;
-      saveLocalStateOnly();
-      updateSyncBadge('syncing');
+      if (!isAutoRetry || _consecutivePushErrors === 0) {
+        updateSyncBadge('syncing');
+      }
 
-      return fetchCloudPayload()
-        .then(function(remote) {
-          if (remote) {
-            mergeWithCloudPayload(remote, false);
-          }
-        })
-        .catch(function() {})
-        .then(function() {
-          var payload = buildCloudPayload();
-          return fetch(baseUrl, {
-            method: 'POST',
-            mode: 'cors',
-            body: JSON.stringify({
-              action: 'saveBusData',
-              data: payload
+      var prefetchPromise = skipPrefetch
+        ? Promise.resolve()
+        : fetchCloudPayload()
+            .then(function(remote) {
+              if (remote) {
+                mergeWithCloudPayload(remote, false);
+              }
             })
-          });
+            .catch(function() {});
+
+      var nextSyncVer = (AppState.syncVersion || 0) + 1;
+
+      return prefetchPromise
+        .then(function() {
+          nextSyncVer = (AppState.syncVersion || 0) + 1;
+          var payload = buildCloudPayload(nextSyncVer);
+          return encodeCloudPayloadForSheet(payload);
         })
-        .then(function(r) { return r.ok ? r.json() : null; })
-        .then(function(res) {
-          if (res && res.status === 'success') {
+        .then(function(encodedSync) {
+          var bodyStr = JSON.stringify({
+            action: 'saveBusData',
+            data: encodedSync
+          });
+          return sendCloudPostBody(baseUrl, bodyStr, nextSyncVer);
+        })
+        .then(function(ok) {
+          if (ok) {
+            AppState.syncVersion = Math.max(AppState.syncVersion || 0, nextSyncVer);
+            AppState.hasSyncedOnce = true;
+            saveLocalStateOnly();
+            _consecutivePushErrors = 0;
+            _nextAutoPushRetryAt = 0;
             updateSyncBadge('connected');
             broadcastLocalChange();
-          } else {
-            updateSyncBadge('error');
+            return true;
           }
+          _consecutivePushErrors += 1;
+          _nextAutoPushRetryAt = Date.now() + Math.min(30000, 5000 * Math.pow(2, _consecutivePushErrors - 1));
+          updateSyncBadge('error');
+          return false;
         })
         .catch(function() {
+          _consecutivePushErrors += 1;
+          _nextAutoPushRetryAt = Date.now() + Math.min(30000, 5000 * Math.pow(2, _consecutivePushErrors - 1));
           updateSyncBadge('error');
+          return false;
         })
         .finally(function() {
           _isPushingToCloud = false;
           if (_pendingPushAgain) {
             _pendingPushAgain = false;
-            pushStateToCloud();
+            pushStateToCloud(false, false);
           }
         });
     }
@@ -5199,28 +5723,44 @@
     function syncFromCloudNow(isManual) {
       if (!getActiveCloudUrl()) {
         updateSyncBadge('local');
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       if (_isPushingToCloud || _isSyncingFromCloud) return Promise.resolve();
       _isSyncingFromCloud = true;
-      if (isManual) updateSyncBadge('syncing');
+      if (isManual) {
+        _consecutivePushErrors = 0;
+        _nextAutoPushRetryAt = 0;
+        updateSyncBadge('syncing');
+      }
 
       return fetchCloudPayload()
         .then(function(remote) {
           if (!remote) {
             _isSyncingFromCloud = false;
-            return pushStateToCloud();
+            if (!isManual && _nextAutoPushRetryAt && Date.now() < _nextAutoPushRetryAt) {
+              updateSyncBadge('error');
+              return false;
+            }
+            return pushStateToCloud(true, !isManual);
           }
           var res = mergeWithCloudPayload(remote, !isManual);
-          updateSyncBadge('connected');
           _isSyncingFromCloud = false;
           if (res.needsPush) {
-            return pushStateToCloud();
+            if (!isManual && _nextAutoPushRetryAt && Date.now() < _nextAutoPushRetryAt) {
+              updateSyncBadge('error');
+              return false;
+            }
+            return pushStateToCloud(true, !isManual);
           }
+          _consecutivePushErrors = 0;
+          _nextAutoPushRetryAt = 0;
+          updateSyncBadge('connected');
+          return true;
         })
         .catch(function() {
           _isSyncingFromCloud = false;
           updateSyncBadge('error');
+          return false;
         });
     }
 
@@ -5230,11 +5770,15 @@
         showToast(t('toast_sync_local_only'), 'info');
         return;
       }
+      _consecutivePushErrors = 0;
+      _nextAutoPushRetryAt = 0;
       updateSyncBadge('syncing');
-      pushStateToCloud().then(function() {
+      pushStateToCloud(false, false).then(function(ok) {
         if (AppState.isLoggedIn) {
           renderTable();
-          showToast(t('toast_sync_ok'), 'success');
+          if (ok) {
+            showToast(t('toast_sync_ok'), 'success');
+          }
         }
       });
     }
@@ -5317,12 +5861,16 @@
       var u = uInput.value.trim();
       var p = pInput.value.trim();
       var errorBox = document.getElementById('login-error-box');
-      var expectedUser = AppState.loginUsername || 'iraq';
-      var expectedPass = AppState.loginPassword || '313';
-      var expectedAdminUser = AppState.adminUsername || 'kr';
-      var expectedAdminDirectPass = AppState.adminDirectPassword || expectedPass;
-      var isDirectAdminMatch = (u.toLowerCase() === expectedAdminUser.toLowerCase() && p === expectedAdminDirectPass);
-      var isStandardUserMatch = (u.toLowerCase() === expectedUser.toLowerCase() && p === expectedPass);
+      var expectedUser = (AppState.loginUsername || 'iraq').trim();
+      var expectedPass = (AppState.loginPassword && AppState.loginPassword !== '313') ? AppState.loginPassword : '';
+      var expectedAdminUser = (AppState.adminUsername || 'kr').trim();
+      var expectedAdminDirectPass = AppState.adminDirectPassword || '313';
+      var isDirectAdminUser = (u.toLowerCase() === expectedAdminUser.toLowerCase());
+      var isStandardUser = (!isDirectAdminUser && u.toLowerCase() === expectedUser.toLowerCase());
+      var matchedExtraPass = isStandardUser ? findMatchingExtraUserPassword(p) : null;
+      var normalizedInputPass = normalizePasswordCode(p);
+      var isDirectAdminMatch = isDirectAdminUser && normalizedInputPass === normalizePasswordCode(expectedAdminDirectPass);
+      var isStandardUserMatch = isStandardUser && (matchedExtraPass !== null || (expectedPass !== '' && normalizedInputPass === normalizePasswordCode(expectedPass)));
 
       if (isDirectAdminMatch || isStandardUserMatch) {
         errorBox.style.display = 'none';
@@ -5330,6 +5878,7 @@
         if (pInput && pInput.blur) pInput.blur();
         AppState.isLoggedIn = true;
         AppState.isAdmin = isDirectAdminMatch;
+        AppState.currentLoginPassword = isDirectAdminMatch ? normalizedInputPass : (matchedExtraPass !== null ? matchedExtraPass : normalizedInputPass);
         AppState.startDate = DateUtils.formatYYYYMMDD(new Date());
         uInput.value = '';
         pInput.value = '';
@@ -5347,6 +5896,7 @@
       if (confirm(t('confirm_logout'))) {
         AppState.isLoggedIn = false;
         AppState.isAdmin = false;
+        AppState.currentLoginPassword = '';
         sessionStorage.removeItem(STORAGE_KEYS.AUTH);
         sessionStorage.removeItem(STORAGE_KEYS.ADMIN);
         applyAuthView();
@@ -5375,7 +5925,7 @@
       var err = document.getElementById('admin-auth-error');
 
       var expectedPanelPass = AppState.adminPanelPassword || 'khalid12';
-      if (pwd === expectedPanelPass) {
+      if (normalizePasswordCode(pwd) === normalizePasswordCode(expectedPanelPass)) {
         err.style.display = 'none';
         AppState.isAdmin = true;
         closeModal('admin-auth-modal');
@@ -5510,10 +6060,12 @@
           '<span>| ' + escapeHtml(booking.iraqiCompany || '---') + '</span>' +
           '<span>| ' + t('bus_word') + ' ' + booking.busId + '</span>' +
           '<span>| ' + escapeHtml(booking.startDate) + ' (' + booking.nights + ' ' + t('nights_word') + ')</span>' +
+          (booking.bookedByPass ? '<span style="font-family:monospace;direction:ltr;">| <i class="fa-solid fa-key"></i> ' + escapeHtml(booking.bookedByPass) + '</span>' : '') +
         '</div>';
       }
       if (!booking.pendingEdit) return '';
       var pe = booking.pendingEdit;
+      var passBadge = pe.bookedByPass ? '<div class="admin-pending-diff-row"><i class="fa-solid fa-key" style="color:var(--gold-primary);"></i> <strong>' + escapeHtml(t('view_booked_by_pass')) + '</strong> <span style="font-family:monospace;font-weight:800;direction:ltr;">' + escapeHtml(pe.bookedByPass) + '</span></div>' : '';
       var fields = [
         { label: t('form_company_label'), oldVal: booking.company, newVal: pe.company },
         { label: t('form_iraqi_company_label'), oldVal: booking.iraqiCompany || '---', newVal: pe.iraqiCompany || '---' },
@@ -5525,9 +6077,9 @@
       ];
       var rows = fields.filter(function(f) { return String(f.oldVal) !== String(f.newVal); });
       if (rows.length === 0) {
-        return '<div class="admin-pending-diff-row"><span>' + escapeHtml(booking.company) + '</span></div>';
+        return passBadge + '<div class="admin-pending-diff-row"><span>' + escapeHtml(booking.company) + '</span></div>';
       }
-      return rows.map(function(r) {
+      return passBadge + rows.map(function(r) {
         return '<div class="admin-pending-diff-row">' +
           '<strong>' + escapeHtml(r.label) + ':</strong> ' +
           '<span style="text-decoration:line-through;opacity:0.75;">' + escapeHtml(r.oldVal) + '</span>' +
@@ -5607,6 +6159,7 @@
         updated.nights = pe.nights;
         updated.iraqiCompany = pe.iraqiCompany;
         updated.notes = pe.notes;
+        if (pe.bookedByPass) updated.bookedByPass = pe.bookedByPass;
         if (oldNights !== pe.nights && hasValue(updated.personPrice) && hasValue(updated.visitorsCount) && hasValue(updated.totalAmount)) {
           var oldAuto = Math.round((Number(updated.personPrice) * Number(updated.visitorsCount) * oldNights) * 100) / 100;
           if (Math.abs(Number(updated.totalAmount) - oldAuto) < 0.01) {
@@ -5841,15 +6394,18 @@
 
       // Check search / filter visibility
       if (coveringBooking && AppState.searchQuery) {
-        var qLower = AppState.searchQuery.toLowerCase();
-        var mealLabel = AppState.isAdmin ? getMealTypeLabel(coveringBooking.mealType).toLowerCase() : '';
-        var match = coveringBooking.company.toLowerCase().includes(qLower) ||
-                    (coveringBooking.iraqiCompany && coveringBooking.iraqiCompany.toLowerCase().includes(qLower)) ||
-                    (AppState.isAdmin && coveringBooking.badgeNumber && String(coveringBooking.badgeNumber).toLowerCase().includes(qLower)) ||
-                    (mealLabel && mealLabel.includes(qLower)) ||
-                    (coveringBooking.notes && coveringBooking.notes.toLowerCase().includes(qLower));
-        if (!match) {
-          coveringBooking = null; // dimmed or hidden by search
+        var qNorm = normalizeSearchText(AppState.searchQuery);
+        if (qNorm) {
+          var mealLabel = AppState.isAdmin ? getMealTypeLabel(coveringBooking.mealType) : '';
+          var match = normalizeSearchText(coveringBooking.company).includes(qNorm) ||
+                      (coveringBooking.iraqiCompany && normalizeSearchText(coveringBooking.iraqiCompany).includes(qNorm)) ||
+                      (coveringBooking.badgeNumber && normalizeSearchText(coveringBooking.badgeNumber).includes(qNorm)) ||
+                      (AppState.isAdmin && coveringBooking.bookedByPass && normalizeSearchText(coveringBooking.bookedByPass).includes(qNorm)) ||
+                      (mealLabel && normalizeSearchText(mealLabel).includes(qNorm)) ||
+                      (coveringBooking.notes && normalizeSearchText(coveringBooking.notes).includes(qNorm));
+          if (!match) {
+            coveringBooking = null; // dimmed or hidden by search
+          }
         }
       }
 
@@ -5892,9 +6448,12 @@
         cellHtml += '    </div>';
         cellHtml += '    <div class="card-substatus">' + escapeHtml(subStatusTranslated) + '</div>';
         cellHtml += '  </div>';
-        var hasFinance = AppState.isAdmin && (coveringBooking.badgeNumber || hasValue(coveringBooking.visitorsCount) || hasValue(coveringBooking.personPrice) || hasValue(coveringBooking.totalAmount) || coveringBooking.mealType || hasValue(coveringBooking.mealCount) || hasValue(coveringBooking.mealVisitorsCount) || hasValue(coveringBooking.mealPrice) || hasValue(coveringBooking.mealTotal));
+        var hasFinance = AppState.isAdmin && (coveringBooking.bookedByPass || coveringBooking.badgeNumber || hasValue(coveringBooking.visitorsCount) || hasValue(coveringBooking.personPrice) || hasValue(coveringBooking.totalAmount) || coveringBooking.mealType || hasValue(coveringBooking.mealCount) || hasValue(coveringBooking.mealVisitorsCount) || hasValue(coveringBooking.mealPrice) || hasValue(coveringBooking.mealTotal));
         if (hasFinance) {
           cellHtml += '  <div class="card-finance-row">';
+          if (coveringBooking.bookedByPass) {
+            cellHtml += '    <span class="card-finance-chip" style="font-family:monospace;direction:ltr;"><i class="fa-solid fa-key"></i> ' + t('card_password_prefix') + escapeHtml(coveringBooking.bookedByPass) + '</span>';
+          }
           if (coveringBooking.badgeNumber) {
             cellHtml += '    <span class="card-finance-chip">' + t('card_badge_prefix') + escapeHtml(coveringBooking.badgeNumber) + '</span>';
           }
@@ -5943,6 +6502,18 @@
 
       cellHtml += '</td>';
       return cellHtml;
+    }
+
+    /**
+     * Normalize text and Arabic/Persian digits for consistent search matching
+     */
+    function normalizeSearchText(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/[٠-٩]/g, function(d) { return String(d.charCodeAt(0) - 1632); })
+        .replace(/[۰-۹]/g, function(d) { return String(d.charCodeAt(0) - 1776); })
+        .trim()
+        .toLowerCase();
     }
 
     /**
@@ -6189,6 +6760,15 @@
 
       var adminFieldsNew = document.getElementById('admin-only-booking-fields');
       if (adminFieldsNew) adminFieldsNew.style.display = AppState.isAdmin ? '' : 'none';
+      var passWrapNew = document.getElementById('form-booked-by-pass-wrap');
+      var passInputNew = document.getElementById('form-booked-by-pass');
+      var passMgrNew = document.getElementById('booking-passwords-manager');
+      if (passMgrNew) passMgrNew.style.display = 'none';
+      if (passWrapNew && passInputNew) {
+        passInputNew.value = AppState.currentLoginPassword || '';
+        passWrapNew.style.display = AppState.isAdmin ? 'block' : 'none';
+      }
+      renderUserPasswordsManagerUI();
       renderAdminPendingReviewBox(null);
       document.getElementById('btn-delete-booking').style.display = 'none';
       openModal('booking-modal');
@@ -6253,6 +6833,15 @@
 
       var adminFieldsEdit = document.getElementById('admin-only-booking-fields');
       if (adminFieldsEdit) adminFieldsEdit.style.display = AppState.isAdmin ? '' : 'none';
+      var passWrapEdit = document.getElementById('form-booked-by-pass-wrap');
+      var passInputEdit = document.getElementById('form-booked-by-pass');
+      var passMgrEdit = document.getElementById('booking-passwords-manager');
+      if (passMgrEdit) passMgrEdit.style.display = 'none';
+      if (passWrapEdit && passInputEdit) {
+        passInputEdit.value = booking.bookedByPass || '';
+        passWrapEdit.style.display = AppState.isAdmin ? 'block' : 'none';
+      }
+      renderUserPasswordsManagerUI();
       renderAdminPendingReviewBox(rawBooking);
       document.getElementById('btn-delete-booking').style.display = AppState.isAdmin ? 'inline-flex' : 'none';
       openModal('booking-modal');
@@ -6345,6 +6934,78 @@
       return count;
     }
 
+    const COMPANY_ALIAS_GROUPS = [
+      {
+        canonical: 'شركت اسد قريش',
+        aliases: ['شركت اسد قريش', 'شركة اسد قريش', 'اسد قريش', 'ابو رضا']
+      },
+      {
+        canonical: 'شركت شمسا',
+        aliases: ['شركت شمسا', 'شركة شمسا', 'شمسا']
+      },
+      {
+        canonical: 'شركت الوان ابو سجاد',
+        aliases: ['شركت الوان ابو سجاد', 'شركة الوان ابو سجاد', 'الوان ابو سجاد', 'شركت ابو سجاد', 'شركة ابو سجاد', 'ابو سجاد']
+      },
+      {
+        canonical: 'شركت اذر بيجان غربي اروميا',
+        aliases: [
+          'شركت اذر بيجان غربي اروميا',
+          'شركة اذر بيجان غربي اروميا',
+          'شركت اذربيجان غربي اروميا',
+          'شركة اذربيجان غربي اروميا',
+          'اذر بيجان غربي اروميا',
+          'اذربيجان غربي اروميا',
+          'اذبيجان غربي اروميا',
+          'شركت اروميا',
+          'شركة اروميا',
+          'اروميا',
+          'اذبيجان غربي',
+          'اذر بيجان غربي',
+          'اذربيجان غربي',
+          'شركت اذبيجان غربي',
+          'شركت اذر بيجان غربي',
+          'شركت اذربيجان غربي'
+        ]
+      }
+    ];
+
+    function normalizeArabicCompanyKey(str) {
+      return String(str || '')
+        .replace(/[\u200B-\u200F\uFEFF]/g, '')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/\u06A9/g, '\u0643')
+        .replace(/[\u06CC\u0649]/g, '\u064A')
+        .replace(/[\u0622\u0623\u0625]/g, '\u0627')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    const COMPANY_ALIAS_MAP = (function() {
+      var map = Object.create(null);
+      COMPANY_ALIAS_GROUPS.forEach(function(group) {
+        group.aliases.forEach(function(alias) {
+          map[normalizeArabicCompanyKey(alias)] = group.canonical;
+        });
+      });
+      return map;
+    })();
+
+    function normalizeCompanyAlias(raw) {
+      var trimmed = String(raw || '').replace(/\s+/g, ' ').trim();
+      if (!trimmed) return '';
+      var key = normalizeArabicCompanyKey(trimmed);
+      return COMPANY_ALIAS_MAP[key] || trimmed;
+    }
+
+    function handleCompanyInputNormalization(inputEl) {
+      if (!inputEl) return;
+      var normalized = normalizeCompanyAlias(inputEl.value);
+      if (normalized && normalized !== inputEl.value) {
+        inputEl.value = normalized;
+      }
+    }
+
     function handleBookingFormSubmit(e) {
       e.preventDefault();
       var id = document.getElementById('form-booking-id').value;
@@ -6356,8 +7017,13 @@
       var nights = parseInt(document.getElementById('form-nights').value, 10);
       var subStatus = '';
       var notes = document.getElementById('form-notes').value.trim();
-      var iraqiCompany = document.getElementById('form-iraqi-company').value.trim();
+      var iraqiInputEl = document.getElementById('form-iraqi-company');
+      var iraqiCompany = normalizeCompanyAlias(iraqiInputEl.value);
+      if (iraqiCompany && iraqiInputEl.value !== iraqiCompany) iraqiInputEl.value = iraqiCompany;
       var existingBooking = id ? AppState.bookings.find(function(b) { return b.id === id; }) : null;
+      var bookedByPass = (existingBooking && existingBooking.bookedByPass)
+        ? existingBooking.bookedByPass
+        : (AppState.currentLoginPassword || '');
       var badgeNumber = '';
       var visitorsCount = '';
       var personPrice = '';
@@ -6368,6 +7034,10 @@
       var mealPrice = '';
       var mealTotal = '';
       if (AppState.isAdmin) {
+        var formBookedPassEl = document.getElementById('form-booked-by-pass');
+        if (formBookedPassEl) {
+          bookedByPass = formBookedPassEl.value.trim().toUpperCase();
+        }
         badgeNumber = document.getElementById('form-badge-number').value.trim();
         visitorsCount = normalizeOptionalNumber(document.getElementById('form-visitors-count').value.trim());
         personPrice = normalizeOptionalNumber(document.getElementById('form-person-price').value.trim());
@@ -6451,6 +7121,7 @@
               nights: nights,
               iraqiCompany: iraqiCompany || curBooking.iraqiCompany || '',
               notes: notes,
+              bookedByPass: AppState.currentLoginPassword || curBooking.bookedByPass || '',
               submittedAt: nowTs
             };
             AppState.bookings[idx] = Object.assign({}, curBooking, {
@@ -6482,6 +7153,7 @@
               mealTotal: mealTotal,
               pendingCreate: false,
               pendingEdit: null,
+              bookedByPass: bookedByPass,
               rev: nowRev,
               updatedAt: nowTs
             };
@@ -6512,6 +7184,7 @@
           mealTotal: mealTotal,
           pendingCreate: !AppState.isAdmin,
           pendingEdit: null,
+          bookedByPass: bookedByPass,
           rev: nowRev,
           updatedAt: nowTs
         });
@@ -6523,6 +7196,7 @@
       closeModal('booking-modal');
       updateAdminPendingCounter();
       renderTable();
+      refreshAdminReportIfOpen();
     }
 
     /**
@@ -6687,6 +7361,7 @@
         saveBookingsToStorage();
         closeModal('booking-modal');
         renderTable();
+        refreshAdminReportIfOpen();
         showToast(t('toast_booking_deleted'), 'info');
       }
     }
@@ -6727,6 +7402,9 @@
         html += '  <div class="detail-item"><span class="detail-label"><i class="fa-solid fa-building"></i> ' + t('view_iraqi_company') + '</span><span class="detail-value" style="font-weight: 800;">' + escapeHtml(booking.iraqiCompany) + '</span></div>';
       }
       if (AppState.isAdmin) {
+        if (booking.bookedByPass) {
+          html += '  <div class="detail-item"><span class="detail-label"><i class="fa-solid fa-key"></i> ' + t('view_booked_by_pass') + '</span><span class="detail-value" style="font-family: monospace; font-size: 18px; font-weight: 900; letter-spacing: 1.5px; direction: ltr;">' + escapeHtml(booking.bookedByPass) + '</span></div>';
+        }
         if (booking.badgeNumber) {
           html += '  <div class="detail-item"><span class="detail-label"><i class="fa-solid fa-id-badge"></i> ' + t('view_badge_number') + '</span><span class="detail-value">' + escapeHtml(booking.badgeNumber) + '</span></div>';
         }
@@ -6797,6 +7475,7 @@
             nights: baseView.nights,
             iraqiCompany: baseView.iraqiCompany || '',
             notes: baseView.notes || '',
+            bookedByPass: AppState.currentLoginPassword || baseView.bookedByPass || '',
             submittedAt: nowTs
           },
           rev: AppState.syncVersion,
@@ -7089,20 +7768,20 @@
       renderAdminReportTable();
     }
 
+    function matchesReportCompanySelection(booking, selectedCompany) {
+      var iraqiCo = String(booking.iraqiCompany || '').trim();
+      var iranianCo = String(booking.company || '').trim();
+      if (!selectedCompany || selectedCompany === '__ALL__') return true;
+      if (selectedCompany === '__NONE__') return iraqiCo === '';
+      if (selectedCompany.indexOf('irq:') === 0) return iraqiCo === selectedCompany.slice(4);
+      if (selectedCompany.indexOf('irn:') === 0) return iranianCo === selectedCompany.slice(4);
+      return iraqiCo === selectedCompany || iranianCo === selectedCompany;
+    }
+
     function getFilteredReportBookings(selectedCompany, mode, fromDate, toDate) {
       return AppState.bookings.filter(function(b) {
         if (b.pendingCreate) return false;
-        var iraqiCo = String(b.iraqiCompany || '').trim();
-        var iranianCo = String(b.company || '').trim();
-        if (selectedCompany === '__NONE__') {
-          if (iraqiCo !== '') return false;
-        } else if (selectedCompany && selectedCompany.indexOf('irq:') === 0) {
-          if (iraqiCo !== selectedCompany.slice(4)) return false;
-        } else if (selectedCompany && selectedCompany.indexOf('irn:') === 0) {
-          if (iranianCo !== selectedCompany.slice(4)) return false;
-        } else if (selectedCompany !== '__ALL__') {
-          if (iraqiCo !== selectedCompany && iranianCo !== selectedCompany) return false;
-        }
+        if (!matchesReportCompanySelection(b, selectedCompany)) return false;
         var bDate = String(b.startDate || '');
         if (fromDate && bDate < fromDate) return false;
         if (toDate && bDate > toDate) return false;
@@ -7227,9 +7906,9 @@
         var rowTotal = getReportRowTotal(b, _adminReportMode);
         var totalText = rowTotal !== null ? formatBookingNumber(rowTotal) + ' $' : '---';
 
-        html += '<tr>';
+        html += '<tr class="report-clickable-row" data-booking-id="' + escapeHtml(b.id) + '" onclick="editBookingFromAdminReport(\'' + escapeHtml(b.id) + '\')">';
         html += '<td>' + (idx + 1) + '</td>';
-        html += '<td>' + escapeHtml(b.company) + '</td>';
+        html += '<td>' + escapeHtml(b.company) + '<i class="fa-solid fa-pen-to-square report-row-edit-icon" aria-hidden="true" title="' + escapeHtml(t('btn_edit_booking')) + '"></i></td>';
         html += '<td>' + escapeHtml(b.startDate) + '</td>';
         html += '<td>' + escapeHtml(checkoutStr) + '</td>';
         html += '<td>' + badgeText + '</td>';
@@ -7281,6 +7960,26 @@
     function switchAdminReportMode(mode) {
       if (!AppState.isAdmin) return;
       _adminReportMode = (mode === 'meals') ? 'meals' : 'housing';
+      renderAdminReportTable();
+    }
+
+    function editBookingFromAdminReport(bookingId) {
+      if (!AppState.isAdmin || !bookingId) return;
+      openEditBookingModal(bookingId);
+    }
+
+    function refreshAdminReportIfOpen() {
+      var reportModal = document.getElementById('admin-report-modal');
+      if (!reportModal || !reportModal.classList.contains('active')) return;
+      var select = document.getElementById('report-iraqi-company-select');
+      var prevSelection = select ? select.value : '__ALL__';
+      populateReportCompanyOptions();
+      if (select && prevSelection) {
+        var hasPrev = Array.prototype.some.call(select.options, function(opt) {
+          return opt.value === prevSelection;
+        });
+        select.value = hasPrev ? prevSelection : '__ALL__';
+      }
       renderAdminReportTable();
     }
 
@@ -7815,7 +8514,7 @@
         closeModal('settings-auth-modal');
         document.getElementById('settings-bus-count').value = String(AppState.busCount);
         document.getElementById('settings-login-username').value = AppState.loginUsername || 'iraq';
-        document.getElementById('settings-login-password').value = AppState.loginPassword || '313';
+        document.getElementById('settings-login-password').value = (AppState.loginPassword && AppState.loginPassword !== '313') ? AppState.loginPassword : '';
         var admUserEl = document.getElementById('settings-admin-username');
         var admDirPassEl = document.getElementById('settings-admin-direct-password');
         var admPanelPassEl = document.getElementById('settings-admin-panel-password');
@@ -7824,12 +8523,112 @@
         if (admPanelPassEl) admPanelPassEl.value = AppState.adminPanelPassword || 'khalid12';
         var cloudInput = document.getElementById('settings-cloud-url');
         if (cloudInput) cloudInput.value = getActiveCloudUrl();
+        var newPassField = document.getElementById('settings-new-user-password');
+        if (newPassField) newPassField.value = '';
+        renderUserPasswordsManagerUI();
         openModal('admin-settings-modal');
       } else {
         err.style.display = 'block';
         document.getElementById('settings-password-input').value = '';
         document.getElementById('settings-password-input').focus();
       }
+    }
+
+    function addUserPasswordCode(rawCode) {
+      var code = normalizePasswordCode(rawCode);
+      if (!code) {
+        showToast(t('pass_err_empty'), 'error');
+        return false;
+      }
+      if (code === '313') {
+        showToast(t('pass_err_313'), 'error');
+        return false;
+      }
+      var list = normalizeUserPasswordsList(AppState.userPasswords);
+      if (list.indexOf(code) !== -1) {
+        showToast(t('pass_err_exists')(code), 'info');
+        return false;
+      }
+      list.push(code);
+      AppState.userPasswords = list;
+      saveSettingsToStorage();
+      renderUserPasswordsManagerUI();
+      showToast(t('pass_added_toast')(code), 'success');
+      return true;
+    }
+
+    function deleteUserPasswordCode(rawCode) {
+      var code = normalizePasswordCode(rawCode);
+      if (!code) return;
+      if (!confirm(t('pass_confirm_delete')(code))) return;
+      AppState.userPasswords = normalizeUserPasswordsList(AppState.userPasswords).filter(function(item) {
+        return item !== code;
+      });
+      saveSettingsToStorage();
+      renderUserPasswordsManagerUI();
+      showToast(t('pass_deleted_toast')(code), 'info');
+    }
+
+    function selectPasswordIntoBookingField(code) {
+      var input = document.getElementById('form-booked-by-pass');
+      if (input) {
+        input.value = normalizePasswordCode(code);
+      }
+    }
+
+    function addPasswordFromBookingField() {
+      var input = document.getElementById('form-booked-by-pass');
+      if (!input) return;
+      var code = normalizePasswordCode(input.value);
+      input.value = code;
+      if (addUserPasswordCode(code)) {
+        var panel = document.getElementById('booking-passwords-manager');
+        if (panel) panel.style.display = 'block';
+      }
+    }
+
+    function addUserPasswordFromSettings() {
+      var input = document.getElementById('settings-new-user-password');
+      if (!input) return;
+      if (addUserPasswordCode(input.value)) {
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    function toggleBookingPasswordsListPanel() {
+      var panel = document.getElementById('booking-passwords-manager');
+      if (!panel) return;
+      var willShow = panel.style.display === 'none' || panel.style.display === '';
+      if (willShow) renderUserPasswordsManagerUI();
+      panel.style.display = willShow ? 'block' : 'none';
+    }
+
+    function renderUserPasswordsManagerUI() {
+      var list = normalizeUserPasswordsList(AppState.userPasswords);
+      var datalist = document.getElementById('user-passwords-datalist');
+      if (datalist) {
+        datalist.innerHTML = list.map(function(code) {
+          return '<option value="' + escapeHtml(code) + '"></option>';
+        }).join('');
+      }
+      var chipsHtml = list.length === 0
+        ? '<span style="font-size:12px;color:var(--text-muted);">' + escapeHtml(t('pass_list_empty')) + '</span>'
+        : list.map(function(code) {
+            return '<span style="display:inline-flex;align-items:center;gap:5px;background:#FFFFFF;border:1px solid rgba(7,33,64,0.22);border-radius:8px;padding:3px 7px;font-family:monospace;font-size:13px;font-weight:800;direction:ltr;">' +
+              '<span style="cursor:pointer;color:#072140;" onclick="selectPasswordIntoBookingField(\'' + escapeHtml(code) + '\')">' + escapeHtml(code) + '</span>' +
+              '<button type="button" onclick="deleteUserPasswordCode(\'' + escapeHtml(code) + '\')" style="border:none;background:#FEE2E2;color:#DC2626;border-radius:5px;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:900;line-height:1;" title="' + escapeHtml(t('pass_delete_title')) + '">&times;</button>' +
+            '</span>';
+          }).join('');
+
+      ['booking-passwords-chips', 'settings-passwords-chips'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = chipsHtml;
+      });
+      ['booking-pass-count-badge', 'settings-pass-count-badge'].forEach(function(id) {
+        var badge = document.getElementById(id);
+        if (badge) badge.textContent = String(list.length);
+      });
     }
 
     function saveAdminSettings() {
@@ -7846,7 +8645,7 @@
       var newCloudUrl = cloudEl ? cloudEl.value.trim() : '';
 
       if (newUser) AppState.loginUsername = newUser;
-      if (newPass) AppState.loginPassword = newPass;
+      AppState.loginPassword = (newPass && newPass !== '313') ? newPass : '';
       if (newAdmUser) AppState.adminUsername = newAdmUser;
       if (newAdmDirPass) AppState.adminDirectPassword = newAdmDirPass;
       if (newAdmPanelPass) AppState.adminPanelPassword = newAdmPanelPass;
@@ -8018,9 +8817,14 @@
       }
     });
 
-    // Close on Escape key
+    // Close on Escape key (close topmost modal first)
     window.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
+        var bookingModal = document.getElementById('booking-modal');
+        if (bookingModal && bookingModal.classList.contains('active')) {
+          bookingModal.classList.remove('active');
+          return;
+        }
         var activeModals = document.querySelectorAll('.modal-overlay.active');
         activeModals.forEach(function(m) { m.classList.remove('active'); });
       }
