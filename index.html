@@ -3421,6 +3421,20 @@
               <span data-i18n="report_date_range_btn">تاريخ الاحتساب</span>
             </button>
           </div>
+          <div style="width: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding-top: 8px; border-top: 1px dashed rgba(212, 175, 55, 0.25);">
+            <div style="min-width: 150px;">
+              <label class="form-label" for="report-commission-percent" data-i18n="report_commission_label">عمولة الشركة (%)</label>
+              <input type="number" id="report-commission-percent" class="form-input" min="0" max="100" step="any" placeholder="0" oninput="handleReportCommissionChange()" onchange="handleReportCommissionChange()" style="width: 120px; text-align: center; font-weight: 800; direction: ltr;">
+            </div>
+            <div style="min-width: 190px;">
+              <label class="form-label" for="report-commission-mode" data-i18n="report_commission_mode_label">طريقة احتساب العمولة</label>
+              <select id="report-commission-mode" class="form-select" onchange="handleReportCommissionChange()">
+                <option value="both" data-i18n="report_comm_mode_both">عرض العمولة + الخصم والإضافة</option>
+                <option value="deduct" data-i18n="report_comm_mode_deduct">خصم من الإجمالي (−)</option>
+                <option value="add" data-i18n="report_comm_mode_add">إضافة على الإجمالي (+)</option>
+              </select>
+            </div>
+          </div>
           <div id="report-date-range-panel" class="report-date-panel">
             <div>
               <label class="form-label" for="report-date-from" data-i18n="report_date_from_label">تاريخ الاحتساب من</label>
@@ -3704,6 +3718,14 @@
         report_sum_visitors: 'مجموع زائرین',
         report_sum_total: 'جمع کل ($)',
         report_grand_total: 'جمع کل',
+        report_commission_label: 'کمیسیون شرکت (%)',
+        report_commission_mode_label: 'نحوه محاسبه کمیسیون',
+        report_comm_mode_both: 'نمایش کمیسیون + کسر و افزودن',
+        report_comm_mode_deduct: 'کسر از جمع کل (−)',
+        report_comm_mode_add: 'افزودن به جمع کل (+)',
+        report_sum_commission: function(pct) { return 'کمیسیون شرکت (' + formatBookingNumber(pct) + '%)'; },
+        report_sum_net_deduct: 'خالص پس از کسر کمیسیون',
+        report_sum_total_add: 'جمع کل با کمیسیون',
         report_empty_housing: 'هیچ رزروی برای شرکت انتخاب‌شده یافت نشد.',
         report_empty_meals: 'هیچ رزروی با اطلاعات وعده غذایی برای شرکت انتخاب‌شده یافت نشد.',
         report_delete_company_btn: 'حذف شرکت',
@@ -4011,6 +4033,14 @@
         report_sum_visitors: 'مجموع الزوار',
         report_sum_total: 'الإجمالي العام ($)',
         report_grand_total: 'الإجمالي العام',
+        report_commission_label: 'عمولة الشركة (%)',
+        report_commission_mode_label: 'طريقة احتساب العمولة',
+        report_comm_mode_both: 'عرض العمولة + الخصم والإضافة',
+        report_comm_mode_deduct: 'خصم من الإجمالي (−)',
+        report_comm_mode_add: 'إضافة على الإجمالي (+)',
+        report_sum_commission: function(pct) { return 'عمولة الشركة (' + formatBookingNumber(pct) + '%)'; },
+        report_sum_net_deduct: 'الصافي بعد الخصم',
+        report_sum_total_add: 'الإجمالي بعد الإضافة',
         report_empty_housing: 'لا توجد حجوزات مطابقة للشركة المختارة.',
         report_empty_meals: 'لا توجد حجوزات بوجبات طعام للشركة المختارة.',
         report_delete_company_btn: 'حذف الشركة',
@@ -7795,7 +7825,54 @@
       });
     }
 
-    function buildAdminReportSummary(rows, mode, totalMetric, totalVisitors, grandTotal) {
+    function getAdminReportCommissionConfig() {
+      var pctEl = document.getElementById('report-commission-percent');
+      var modeEl = document.getElementById('report-commission-mode');
+      var rawPct = pctEl ? parseFloat(pctEl.value) : 0;
+      var pct = (!isNaN(rawPct) && isFinite(rawPct) && rawPct > 0) ? Math.min(100, rawPct) : 0;
+      var mode = (modeEl && (modeEl.value === 'deduct' || modeEl.value === 'add' || modeEl.value === 'both')) ? modeEl.value : 'both';
+      return { pct: Math.round(pct * 1000) / 1000, mode: mode };
+    }
+
+    function loadSavedReportCommission() {
+      try {
+        var raw = localStorage.getItem('dhulfiqar_report_comm_v1');
+        var parsed = raw ? JSON.parse(raw) : null;
+        var pctEl = document.getElementById('report-commission-percent');
+        var modeEl = document.getElementById('report-commission-mode');
+        if (pctEl) {
+          var p = parsed && parsed.pct > 0 ? parsed.pct : '';
+          pctEl.value = p !== '' ? String(p) : '';
+        }
+        if (modeEl) {
+          modeEl.value = (parsed && (parsed.mode === 'deduct' || parsed.mode === 'add' || parsed.mode === 'both')) ? parsed.mode : 'both';
+        }
+      } catch (e) {}
+    }
+
+    function handleReportCommissionChange() {
+      var cfg = getAdminReportCommissionConfig();
+      try {
+        localStorage.setItem('dhulfiqar_report_comm_v1', JSON.stringify(cfg));
+      } catch (e) {}
+      renderAdminReportTable();
+    }
+
+    function getAdminReportCommissionRows(totals) {
+      if (!totals || !totals.commissionPct || totals.commissionPct <= 0) return [];
+      var out = [
+        { label: t('report_sum_commission')(totals.commissionPct), amount: totals.commissionAmount, kind: 'commission' }
+      ];
+      if (totals.commissionMode === 'deduct' || totals.commissionMode === 'both') {
+        out.push({ label: t('report_sum_net_deduct'), amount: totals.netAfterDeduct, kind: 'deduct' });
+      }
+      if (totals.commissionMode === 'add' || totals.commissionMode === 'both') {
+        out.push({ label: t('report_sum_total_add'), amount: totals.totalAfterAdd, kind: 'add' });
+      }
+      return out;
+    }
+
+    function buildAdminReportSummary(rows, mode, totalMetric, totalVisitors, grandTotal, totals) {
       var metricLabel = mode === 'meals' ? t('report_sum_meals') : t('report_sum_days');
       var cards = [
         { label: t('report_sum_bookings'), val: formatBookingNumber(rows.length) },
@@ -7803,6 +7880,9 @@
         { label: t('report_sum_visitors'), val: formatBookingNumber(totalVisitors) },
         { label: t('report_sum_total'), val: formatBookingNumber(Math.round(grandTotal * 1000) / 1000) + ' $' }
       ];
+      getAdminReportCommissionRows(totals).forEach(function(cRow) {
+        cards.push({ label: cRow.label, val: formatBookingNumber(cRow.amount) + ' $' });
+      });
       return cards.map(function(c) {
         return '<div class="report-summary-card"><div class="report-summary-label">' + c.label + '</div><div class="report-summary-value">' + c.val + '</div></div>';
       }).join('');
@@ -7858,10 +7938,18 @@
         var rowTotal = getReportRowTotal(b, mode);
         if (rowTotal !== null && !isNaN(rowTotal)) grandTotal += rowTotal;
       });
+      var roundedGrand = Math.round(grandTotal * 1000) / 1000;
+      var commCfg = getAdminReportCommissionConfig();
+      var commissionAmount = commCfg.pct > 0 ? Math.round((roundedGrand * (commCfg.pct / 100)) * 1000) / 1000 : 0;
       return {
         totalMetric: Math.round(totalMetric * 1000) / 1000,
         totalVisitors: Math.round(totalVisitors * 1000) / 1000,
-        grandTotal: Math.round(grandTotal * 1000) / 1000
+        grandTotal: roundedGrand,
+        commissionPct: commCfg.pct,
+        commissionMode: commCfg.mode,
+        commissionAmount: commissionAmount,
+        netAfterDeduct: Math.round((roundedGrand - commissionAmount) * 1000) / 1000,
+        totalAfterAdd: Math.round((roundedGrand + commissionAmount) * 1000) / 1000
       };
     }
 
@@ -7884,7 +7972,7 @@
       var totalVisitors = totals.totalVisitors;
       var grandTotal = totals.grandTotal;
 
-      document.getElementById('admin-report-summary').innerHTML = buildAdminReportSummary(rows, _adminReportMode, totalMetric, totalVisitors, grandTotal);
+      document.getElementById('admin-report-summary').innerHTML = buildAdminReportSummary(rows, _adminReportMode, totalMetric, totalVisitors, grandTotal, totals);
 
       var container = document.getElementById('admin-report-table-container');
       if (rows.length === 0) {
@@ -7944,6 +8032,15 @@
         html += '<td>---</td>';
         html += '<td>' + formatBookingNumber(grandTotal) + ' $</td>';
       }
+      var commFooterRows = getAdminReportCommissionRows(totals);
+      if (commFooterRows.length > 0) {
+        var totalCols = isMeals ? 10 : 9;
+        commFooterRows.forEach(function(cRow) {
+          html += '</tr><tr>';
+          html += '<td colspan="' + (totalCols - 1) + '">' + escapeHtml(cRow.label) + '</td>';
+          html += '<td>' + formatBookingNumber(cRow.amount) + ' $</td>';
+        });
+      }
       html += '</tr></tfoot></table>';
 
       container.innerHTML = html;
@@ -7952,6 +8049,7 @@
     function openAdminReportModal(mode) {
       if (!AppState.isAdmin) return;
       _adminReportMode = (mode === 'meals') ? 'meals' : 'housing';
+      loadSavedReportCommission();
       populateReportCompanyOptions();
       renderAdminReportTable();
       openModal('admin-report-modal');
@@ -8037,6 +8135,9 @@
       lines.push((isMeals ? t('report_sum_meals') : t('report_sum_days')) + ': ' + formatBookingNumber(totals.totalMetric));
       lines.push(t('report_sum_visitors') + ': ' + formatBookingNumber(totals.totalVisitors));
       lines.push('*' + t('report_grand_total') + ': ' + formatBookingNumber(totals.grandTotal) + ' $*');
+      getAdminReportCommissionRows(totals).forEach(function(cRow) {
+        lines.push('*' + cRow.label + ': ' + formatBookingNumber(cRow.amount) + ' $*');
+      });
       return lines.join('\n');
     }
 
@@ -8051,6 +8152,9 @@
       }
       lines.push(t('report_sum_bookings') + ': ' + formatBookingNumber(ctx.rows.length));
       lines.push(t('report_grand_total') + ': ' + formatBookingNumber(totals.grandTotal) + ' $');
+      getAdminReportCommissionRows(totals).forEach(function(cRow) {
+        lines.push(cRow.label + ': ' + formatBookingNumber(cRow.amount) + ' $');
+      });
       return lines.join('\n');
     }
 
@@ -8092,15 +8196,29 @@
       var headerH = 58;
       var bannerH = 44;
       var summaryH = 76;
+      var summaryGap = 10;
+      var commRows = getAdminReportCommissionRows(totals);
+      var summaryCards = [
+        { label: t('report_sum_bookings'), val: formatBookingNumber(ctxData.rows.length) },
+        { label: isMeals ? t('report_sum_meals') : t('report_sum_days'), val: formatBookingNumber(totals.totalMetric) },
+        { label: t('report_sum_visitors'), val: formatBookingNumber(totals.totalVisitors) },
+        { label: t('report_sum_total'), val: '$ ' + formatBookingNumber(Math.round(totals.grandTotal * 1000) / 1000), highlight: true }
+      ];
+      commRows.forEach(function(cRow) {
+        summaryCards.push({ label: cRow.label, val: '$ ' + formatBookingNumber(cRow.amount), highlight: cRow.kind !== 'commission' });
+      });
+      var summaryRowsCount = Math.ceil(summaryCards.length / 4);
+      var summaryTotalH = (summaryRowsCount * summaryH) + ((summaryRowsCount - 1) * summaryGap);
       var theadH = 46;
       var rowH = 38;
       var tfootH = 46;
+      var tfootTotalH = tfootH * (1 + commRows.length);
 
       var bodyH = pad + headerH + 14;
       if (isFirstPage) {
-        bodyH += bannerH + 14 + summaryH + 18;
+        bodyH += bannerH + 14 + summaryTotalH + 18;
       }
-      bodyH += theadH + (pageRows.length * rowH) + (isLastPage ? tfootH : 0) + pad;
+      bodyH += theadH + (pageRows.length * rowH) + (isLastPage ? tfootTotalH : 0) + pad;
 
       var scale = 2; // 2800px crisp retina landscape width per page
       var maxPixels = 12000000;
@@ -8184,19 +8302,16 @@
 
         y += bannerH + 14;
 
-        // 3. Summary Cards (4 crisp RTL cards)
-        var summaryCards = [
-          { label: t('report_sum_bookings'), val: formatBookingNumber(ctxData.rows.length) },
-          { label: isMeals ? t('report_sum_meals') : t('report_sum_days'), val: formatBookingNumber(totals.totalMetric) },
-          { label: t('report_sum_visitors'), val: formatBookingNumber(totals.totalVisitors) },
-          { label: t('report_sum_total'), val: '$ ' + formatBookingNumber(Math.round(totals.grandTotal * 1000) / 1000), highlight: true }
-        ];
+        // 3. Summary Cards (crisp RTL cards, 4 per row)
         var cardGap = 14;
         var cardW = (contentW - cardGap * 3) / 4;
         summaryCards.forEach(function(card, idx) {
-          var cardRight = (width - pad) - idx * (cardW + cardGap);
+          var rowIdx = Math.floor(idx / 4);
+          var colIdx = idx % 4;
+          var cardY = y + rowIdx * (summaryH + summaryGap);
+          var cardRight = (width - pad) - colIdx * (cardW + cardGap);
           var cardLeft = cardRight - cardW;
-          drawRoundedRectPath(c2d, cardLeft, y, cardW, summaryH, 10);
+          drawRoundedRectPath(c2d, cardLeft, cardY, cardW, summaryH, 10);
           c2d.fillStyle = card.highlight ? '#FEF3C7' : '#F8FAFC';
           c2d.fill();
           c2d.strokeStyle = card.highlight ? '#D97706' : '#CBD5E1';
@@ -8207,16 +8322,16 @@
           c2d.fillStyle = card.highlight ? '#92400E' : '#475569';
           c2d.font = '700 12.5px Cairo, Tajawal, Tahoma, Arial, sans-serif';
           c2d.textAlign = 'right';
-          c2d.fillText(fitCanvasText(c2d, card.label, cardW - 28), cardRight - 14, y + 23);
+          c2d.fillText(fitCanvasText(c2d, card.label, cardW - 28), cardRight - 14, cardY + 23);
 
           c2d.direction = card.highlight ? 'ltr' : 'rtl';
           c2d.fillStyle = card.highlight ? '#92400E' : '#0F172A';
           c2d.font = '800 20px Cairo, Tajawal, Tahoma, Arial, sans-serif';
           c2d.textAlign = 'right';
-          c2d.fillText(fitCanvasText(c2d, card.val, cardW - 28), cardRight - 14, y + 52);
+          c2d.fillText(fitCanvasText(c2d, card.val, cardW - 28), cardRight - 14, cardY + 52);
         });
 
-        y += summaryH + 18;
+        y += summaryTotalH + 18;
       }
 
       // 4. Table Columns (1336px total width so ZERO headers truncate)
@@ -8344,6 +8459,21 @@
           footerCells,
           false
         );
+        y += tfootH;
+        var lastColW = colSpecs[colSpecs.length - 1].w;
+        var commLabelW = contentW - lastColW;
+        commRows.forEach(function(cRow) {
+          drawTableRow(
+            y, tfootH, '#FFFBEB', '#D97706', '#92400E',
+            '800 14.5px Cairo, Tajawal, Tahoma, Arial, sans-serif',
+            [
+              { w: commLabelW, text: cRow.label, align: 'center', dir: 'rtl' },
+              { w: lastColW, text: '$ ' + formatBookingNumber(cRow.amount), align: 'center', dir: 'ltr' }
+            ],
+            false
+          );
+          y += tfootH;
+        });
       }
 
       return canvas;
